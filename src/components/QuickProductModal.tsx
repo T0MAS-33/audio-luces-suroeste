@@ -60,6 +60,21 @@ const guardarUnidadesCustom = (lista: { valor: string; label: string }[]) => {
   } catch {}
 };
 
+const leerIvasCustom = (): number[] => {
+  try {
+    const raw = localStorage.getItem('electro_demo_ivas_custom');
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+};
+
+const guardarIvasCustom = (lista: number[]) => {
+  try {
+    localStorage.setItem('electro_demo_ivas_custom', JSON.stringify(lista));
+  } catch {}
+};
+
 export const QuickProductModal: React.FC<QuickProductModalProps> = ({
   nombreInicial = '',
   productoEditar = null,
@@ -119,6 +134,17 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
   const [creandoNuevaUnidad, setCreandoNuevaUnidad] = useState(false);
   const [nuevaUnidadTexto, setNuevaUnidadTexto] = useState('');
 
+  const [listaIvas, setListaIvas] = useState<number[]>(() => {
+    const custom = leerIvasCustom();
+    const set = new Set([19, 5, 0, ...custom]);
+    if (productoEditar?.ivaPorcentaje !== undefined) {
+      set.add(productoEditar.ivaPorcentaje);
+    }
+    return Array.from(set).sort((a, b) => b - a);
+  });
+  const [creandoNuevoIva, setCreandoNuevoIva] = useState(false);
+  const [nuevoIvaTexto, setNuevoIvaTexto] = useState('');
+
   const handleConfirmarNuevaCategoria = () => {
     const limpio = nuevaCategoriaTexto.trim();
     if (!limpio) return;
@@ -145,6 +171,19 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
     setNuevaUnidadTexto('');
   };
 
+  const handleConfirmarNuevoIva = () => {
+    const num = parseFloat(nuevoIvaTexto);
+    if (isNaN(num) || num < 0 || num > 100) return;
+    if (!listaIvas.includes(num)) {
+      const nuevaLista = Array.from(new Set([...listaIvas, num])).sort((a, b) => b - a);
+      setListaIvas(nuevaLista);
+      guardarIvasCustom(Array.from(new Set([...leerIvasCustom(), num])));
+    }
+    setIvaPorcentaje(num);
+    setCreandoNuevoIva(false);
+    setNuevoIvaTexto('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nombre.trim() || !precioVenta) return;
@@ -157,6 +196,15 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
           ? (cantVenta || 1) + 10
           : stockInicialNum;
 
+      let ivaFinal = ivaPorcentaje;
+      if (creandoNuevoIva && nuevoIvaTexto.trim()) {
+        const num = parseFloat(nuevoIvaTexto);
+        if (!isNaN(num) && num >= 0 && num <= 100) {
+          ivaFinal = num;
+          guardarIvasCustom(Array.from(new Set([...leerIvasCustom(), num])));
+        }
+      }
+
       await onSave(
         {
           codigo: codigo.trim(),
@@ -165,7 +213,7 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
           unidad: creandoNuevaUnidad && nuevaUnidadTexto.trim() ? nuevaUnidadTexto.trim().toUpperCase() : unidad,
           precioCosto: Number(precioCosto) || Math.round((Number(precioVenta) || 0) * 0.68),
           precioVenta: Number(precioVenta) || 0,
-          ivaPorcentaje,
+          ivaPorcentaje: ivaFinal,
           stock: stockGuardar,
           stockMinimo: Number(stockMinimo) || 5,
           ubicacion: ubicacion.trim(),
@@ -267,27 +315,53 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
               </div>
 
               {creandoNuevaCategoria ? (
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   <input
                     type="text"
                     autoFocus
                     value={nuevaCategoriaTexto}
                     onChange={(e) => setNuevaCategoriaTexto(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleConfirmarNuevaCategoria();
+                      } else if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setCreandoNuevaCategoria(false);
+                      }
+                    }}
                     placeholder="Nueva categoría..."
                     className="flex-1 px-3 py-2 text-sm rounded-xl border-2 border-sky-500 bg-sky-50/40 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleConfirmarNuevaCategoria}
-                    className="px-3 py-2 bg-sky-600 text-white font-bold text-xs rounded-xl cursor-pointer"
+                    className="px-3 py-2 bg-sky-600 text-white font-bold text-xs rounded-xl cursor-pointer shrink-0"
                   >
                     OK
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreandoNuevaCategoria(false);
+                      setNuevaCategoriaTexto('');
+                    }}
+                    className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl cursor-pointer shrink-0"
+                  >
+                    ✕
                   </button>
                 </div>
               ) : (
                 <select
                   value={categoria}
-                  onChange={(e) => setCategoria(e.target.value)}
+                  onChange={(e) => {
+                    if (e.target.value === '__NUEVA__') {
+                      setCreandoNuevaCategoria(true);
+                      setNuevaCategoriaTexto('');
+                    } else {
+                      setCategoria(e.target.value);
+                    }
+                  }}
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600 cursor-pointer"
                 >
                   {listaCategorias.map((cat) => (
@@ -295,6 +369,7 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
                       {cat}
                     </option>
                   ))}
+                  <option value="__NUEVA__">+ Crear nueva categoría...</option>
                 </select>
               )}
             </div>
@@ -314,27 +389,53 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
               </div>
 
               {creandoNuevaUnidad ? (
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   <input
                     type="text"
                     autoFocus
                     value={nuevaUnidadTexto}
                     onChange={(e) => setNuevaUnidadTexto(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleConfirmarNuevaUnidad();
+                      } else if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setCreandoNuevaUnidad(false);
+                      }
+                    }}
                     placeholder="Ej: CARRETE..."
                     className="flex-1 px-3 py-2 text-sm rounded-xl border-2 border-sky-500 bg-sky-50/40 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleConfirmarNuevaUnidad}
-                    className="px-3 py-2 bg-sky-600 text-white font-bold text-xs rounded-xl cursor-pointer"
+                    className="px-3 py-2 bg-sky-600 text-white font-bold text-xs rounded-xl cursor-pointer shrink-0"
                   >
                     OK
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreandoNuevaUnidad(false);
+                      setNuevaUnidadTexto('');
+                    }}
+                    className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl cursor-pointer shrink-0"
+                  >
+                    ✕
                   </button>
                 </div>
               ) : (
                 <select
                   value={unidad}
-                  onChange={(e) => setUnidad(e.target.value)}
+                  onChange={(e) => {
+                    if (e.target.value === '__NUEVA__') {
+                      setCreandoNuevaUnidad(true);
+                      setNuevaUnidadTexto('');
+                    } else {
+                      setUnidad(e.target.value);
+                    }
+                  }}
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600 cursor-pointer"
                 >
                   {listaUnidades.map((u) => (
@@ -342,6 +443,7 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
                       {u.label}
                     </option>
                   ))}
+                  <option value="__NUEVA__">+ Crear nueva unidad...</option>
                 </select>
               )}
             </div>
@@ -380,16 +482,94 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">IVA Incluido</label>
-              <select
-                value={ivaPorcentaje}
-                onChange={(e) => setIvaPorcentaje(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600 cursor-pointer"
-              >
-                <option value={19}>IVA 19% (General)</option>
-                <option value={5}>IVA 5%</option>
-                <option value={0}>0% (Exento)</option>
-              </select>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold text-slate-600">IVA Incluido</label>
+                {!creandoNuevoIva && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreandoNuevoIva(true);
+                      setNuevoIvaTexto('');
+                    }}
+                    className="text-xs text-sky-600 hover:text-sky-700 font-bold flex items-center gap-0.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Nuevo %
+                  </button>
+                )}
+              </div>
+
+              {creandoNuevoIva ? (
+                <div className="flex gap-1.5">
+                  <div className="relative flex-1">
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      max="100"
+                      autoFocus
+                      value={nuevoIvaTexto}
+                      onChange={(e) => setNuevoIvaTexto(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleConfirmarNuevoIva();
+                        } else if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          setCreandoNuevoIva(false);
+                        }
+                      }}
+                      placeholder="Ej: 8"
+                      className="w-full px-3 py-2 pr-6 text-sm font-mono rounded-xl border-2 border-sky-500 bg-sky-50/40 focus:outline-none"
+                    />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                      %
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleConfirmarNuevoIva}
+                    className="px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl cursor-pointer shrink-0"
+                  >
+                    OK
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreandoNuevoIva(false);
+                      setNuevoIvaTexto('');
+                    }}
+                    className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl cursor-pointer shrink-0"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : (
+                <select
+                  value={ivaPorcentaje}
+                  onChange={(e) => {
+                    if (e.target.value === '__OTRO__') {
+                      setCreandoNuevoIva(true);
+                      setNuevoIvaTexto('');
+                    } else {
+                      setIvaPorcentaje(Number(e.target.value));
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600 cursor-pointer"
+                >
+                  {listaIvas.map((tasa) => (
+                    <option key={tasa} value={tasa}>
+                      {tasa === 19
+                        ? 'IVA 19% (General)'
+                        : tasa === 5
+                        ? 'IVA 5% (Especial)'
+                        : tasa === 0
+                        ? '0% (Exento / Excluido)'
+                        : `IVA ${tasa}% (Personalizado)`}
+                    </option>
+                  ))}
+                  <option value="__OTRO__">+ Crear nuevo % de IVA...</option>
+                </select>
+              )}
             </div>
           </div>
 
