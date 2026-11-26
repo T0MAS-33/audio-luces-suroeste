@@ -41,12 +41,12 @@
       "precioCosto": 8200,
       "precioVenta": 11500,
       "ivaPorcentaje": 19,
-      "stock": 119,
+      "stock": 120,
       "stockMinimo": 25,
       "ubicacion": "Carrete A3",
       "id": "elec-3",
       "activo": true,
-      "updatedAt": "2026-11-26T02:01:32.054Z"
+      "updatedAt": "2026-11-26T02:08:56.415Z"
     },
     {
       "codigo": "CAB-004",
@@ -577,11 +577,27 @@
       "totalPagar": 15300,
       "utilidadEstimada": 4450,
       "notas": "",
-      "estado": "ACTIVA"
+      "estado": "ANULADA_PARCIAL",
+      "montoNotaCreditoTotal": 11500,
+      "notasCreditoIds": [
+        "nc-1795658936415"
+      ]
     }
   ],
   "cotizaciones": [],
   "kardex": [
+    {
+      "id": "kar-1795658936415-syy5",
+      "fecha": "2026-11-26T02:08:56.415Z",
+      "productoId": "elec-3",
+      "productoNombre": "Cable Encauchetado 3x12 AWG Pesado (Por Metro)",
+      "tipo": "DEVOLUCION_NOTA_CREDITO",
+      "cantidad": 1,
+      "stockAnterior": 119,
+      "stockNuevo": 120,
+      "referencia": "Devolución NC-001 (Ref. POS-1001)",
+      "costoUnitario": 8200
+    },
     {
       "id": "kar-1795658492054-rbpf",
       "fecha": "2026-11-26T02:01:32.054Z",
@@ -1007,7 +1023,7 @@
     "prefijoCotizacion": "COT",
     "consecutivoCotizacionActual": 1,
     "prefijoNotaCredito": "NC",
-    "consecutivoNotaCreditoActual": 1,
+    "consecutivoNotaCreditoActual": 2,
     "smtpEmail": "",
     "smtpPasswordApp": "",
     "mensajePieFactura": "Gracias por comprar en ElectroVolt. Conserve su comprobante para cambios y garantías eléctricas."
@@ -1035,5 +1051,46 @@
       "ultimoAcceso": "2026-11-26T01:56:17.907Z"
     }
   ],
-  "notasCredito": []
+  "notasCredito": [
+    {
+      "id": "nc-1795658936415",
+      "numero": "NC-001",
+      "fecha": "2026-11-26",
+      "hora": "21:08:56",
+      "ventaId": "ven-1795658492055",
+      "ventaNumero": "POS-1001",
+      "clienteId": "cli-consumidor-final",
+      "clienteNombre": "CONSUMIDOR FINAL",
+      "clienteDocumento": "222222222222",
+      "clienteTelefono": "3005550199",
+      "clienteEmail": "ventas@electrovolt-demo.co",
+      "tipoNota": "DEVOLUCION_PARCIAL",
+      "motivoCodigo": "1",
+      "motivoDescripcion": "Devolución de mercancía por el cliente",
+      "observaciones": "",
+      "items": [
+        {
+          "productoId": "elec-3",
+          "codigo": "CAB-003",
+          "nombre": "Cable Encauchetado 3x12 AWG Pesado (Por Metro)",
+          "unidad": "METRO",
+          "cantidadOriginal": 1,
+          "cantidadDevuelta": 1,
+          "precioUnitario": 11500,
+          "precioCostoUnitario": 8200,
+          "descuento": 0,
+          "ivaPorcentaje": 19,
+          "subtotalBase": 9663.87,
+          "valorIva": 1836.13,
+          "totalItem": 11500
+        }
+      ],
+      "subtotalBase": 9663.87,
+      "totalIva": 1836.13,
+      "totalNota": 11500,
+      "destinoReembolso": "EFECTIVO_CAJA",
+      "creadoPor": "Administrador ElectroVolt",
+      "createdAt": "2026-11-26T02:08:56.415Z"
+    }
+  ]
 }

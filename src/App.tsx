@@ -1276,14 +1276,14 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div className="md:col-span-6 relative">
+                <div className="md:col-span-5 relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={busquedaInventario}
                     onChange={(e) => setBusquedaInventario(e.target.value)}
                     placeholder="Buscar por código, descripción o ubicación..."
-                    className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
                   />
                 </div>
 
@@ -1291,7 +1291,7 @@ export default function App() {
                   <select
                     value={categoriaInventario}
                     onChange={(e) => setCategoriaInventario(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600 cursor-pointer"
                   >
                     {categoriasDisponibles.map((c) => (
                       <option key={c} value={c}>
@@ -1301,16 +1301,21 @@ export default function App() {
                   </select>
                 </div>
 
-                <div className="md:col-span-2 flex items-center">
-                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={soloStockBajo}
-                      onChange={(e) => setSoloStockBajo(e.target.checked)}
-                      className="rounded text-orange-600 focus:ring-orange-500"
-                    />
-                    Stock bajo ({estadisticas.productosStockBajo})
-                  </label>
+                <div className="md:col-span-3">
+                  <button
+                    type="button"
+                    onClick={() => setSoloStockBajo(!soloStockBajo)}
+                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 cursor-pointer ${
+                      soloStockBajo
+                        ? 'bg-orange-600 hover:bg-orange-700 text-white border-orange-600 shadow-sm'
+                        : estadisticas.productosStockBajo > 0
+                        ? 'bg-orange-50 hover:bg-orange-100 text-orange-900 border-orange-300'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+                    }`}
+                  >
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Stock bajo ({estadisticas.productosStockBajo})</span>
+                  </button>
                 </div>
               </div>
 
