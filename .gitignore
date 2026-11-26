@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+.vercel/
+data/db.backup.json
+*.log
+.DS_Store

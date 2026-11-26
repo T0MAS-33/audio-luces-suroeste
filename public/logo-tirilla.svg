@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <rect width="320" height="320" fill="#ffffff" />
+  <circle cx="160" cy="160" r="148" fill="#ffffff" stroke="#000000" stroke-width="8" />
+  <circle cx="160" cy="160" r="134" fill="none" stroke="#000000" stroke-width="2.5" stroke-dasharray="10 6" />
+  <!-- Rayo superior alto contraste -->
+  <polygon points="174,40 118,112 156,112 142,162 202,92 164,92" fill="#000000" />
+  <!-- Cinta central estilo placa industrial -->
+  <rect x="26" y="156" width="268" height="64" rx="8" fill="#000000" />
+  <rect x="32" y="162" width="256" height="52" rx="5" fill="none" stroke="#ffffff" stroke-width="2.5" />
+  <text x="160" y="186" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="25" letter-spacing="1.2" fill="#ffffff">ELECTROVOLT</text>
+  <text x="160" y="206" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" letter-spacing="1.5" fill="#ffffff">MATERIALES ELECTRICOS</text>
+  <!-- Teléfono inferior nítido para cabezal térmico -->
+  <text x="160" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="24" letter-spacing="1" fill="#000000">300 555 0199</text>
+  <text x="160" y="278" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="12" fill="#000000">ILUMINACION • CABLES • TABLEROS</text>
+</svg>
