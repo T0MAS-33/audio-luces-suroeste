@@ -13,6 +13,7 @@ import {
   KeyRound,
   LogOut,
   MessageCircle,
+  Moon,
   Package,
   PackagePlus,
   Plus,
@@ -136,6 +137,25 @@ export default function App() {
   const [modalCambiarClaveAbierto, setModalCambiarClaveAbierto] = useState(false);
   const [confirmandoResetDemo, setConfirmandoResetDemo] = useState(false);
   const [avisoSistema, setAvisoSistema] = useState<string | null>(null);
+  const [modoNoche, setModoNoche] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('electro_demo_dark_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (modoNoche) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('electro_demo_dark_mode', String(modoNoche));
+    } catch {}
+  }, [modoNoche]);
 
   const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(() => {
     try {
@@ -882,6 +902,20 @@ export default function App() {
                 <p className="text-xs font-bold text-white leading-tight">{usuarioActual.nombre}</p>
                 <p className="text-[11px] text-sky-300 font-semibold">{usuarioActual.rol}</p>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setModoNoche((prev) => !prev)}
+                className={`flex items-center justify-center p-2 rounded-xl border transition cursor-pointer ${
+                  modoNoche
+                    ? 'bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border-amber-400/60 shadow-sm'
+                    : 'bg-sky-900 hover:bg-sky-800 text-sky-200 border-sky-700'
+                }`}
+                title={modoNoche ? 'Desactivar modo noche' : 'Activar modo noche'}
+                aria-label={modoNoche ? 'Desactivar modo noche' : 'Activar modo noche'}
+              >
+                <Moon className={`w-4 h-4 ${modoNoche ? 'fill-amber-300 text-amber-300' : ''}`} />
+              </button>
 
               {usuarioActual.rol === 'ADMIN' && (
                 <button

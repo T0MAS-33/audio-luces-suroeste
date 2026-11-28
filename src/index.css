@@ -35,3 +35,194 @@
     letter-spacing: -0.015em;
   }
 }
+
+/* ==========================================================================
+   MODO NOCHE (html.dark) — Alta legibilidad para turno largo en mostrador
+   ========================================================================== */
+@media screen {
+  html.dark,
+  html.dark body {
+    background-color: #060d18;
+    color: #f1f5f9;
+    color-scheme: dark;
+  }
+
+  /* Lienzo general */
+  html.dark .min-h-screen.bg-slate-50 {
+    background-color: #060d18 !important;
+    color: #f1f5f9 !important;
+  }
+
+  /* Barra superior en modo noche */
+  html.dark header.bg-sky-950 {
+    background-color: #04111f !important;
+    border-bottom-color: #f97316 !important;
+  }
+
+  /* Tarjetas, paneles y modales principales (excepto logos img) */
+  html.dark div.bg-white,
+  html.dark form.bg-white,
+  html.dark section.bg-white {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+  }
+
+  /* Recuadros internos secundarios */
+  html.dark div.bg-slate-50,
+  html.dark div.bg-slate-100,
+  html.dark button.bg-slate-100,
+  html.dark span.bg-slate-100,
+  html.dark thead.bg-slate-100 {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+  }
+
+  html.dark span.bg-slate-200 {
+    background-color: #334155 !important;
+    color: #f1f5f9 !important;
+  }
+
+  html.dark button.bg-slate-100:hover {
+    background-color: #334155 !important;
+  }
+
+  /* Superficies celestes suaves */
+  html.dark .bg-sky-50,
+  html.dark .bg-sky-50\/50,
+  html.dark .bg-sky-50\/70,
+  html.dark .bg-sky-100,
+  html.dark .bg-sky-100\/70 {
+    background-color: rgba(12, 74, 110, 0.35) !important;
+    border-color: rgba(14, 165, 233, 0.35) !important;
+  }
+
+  html.dark button.bg-sky-50:hover {
+    background-color: rgba(14, 116, 144, 0.5) !important;
+  }
+
+  /* Superficies semánticas (Naranja / Ámbar / Rosa / Teal) */
+  html.dark .bg-orange-50 {
+    background-color: rgba(124, 45, 18, 0.3) !important;
+    border-color: rgba(249, 115, 22, 0.4) !important;
+  }
+  html.dark .bg-orange-100 {
+    background-color: rgba(154, 52, 18, 0.45) !important;
+    border-color: rgba(251, 146, 60, 0.45) !important;
+  }
+  html.dark .bg-amber-50,
+  html.dark .bg-amber-100 {
+    background-color: rgba(120, 53, 15, 0.35) !important;
+    border-color: rgba(245, 158, 11, 0.45) !important;
+  }
+  html.dark .bg-rose-50,
+  html.dark .bg-rose-100 {
+    background-color: rgba(136, 19, 55, 0.32) !important;
+    border-color: rgba(244, 63, 94, 0.4) !important;
+  }
+  html.dark .bg-teal-50,
+  html.dark .bg-teal-100 {
+    background-color: rgba(19, 78, 74, 0.38) !important;
+    border-color: rgba(45, 212, 191, 0.35) !important;
+  }
+
+  /* Botones oscuros bg-sky-950 dentro de tarjetas oscuras */
+  html.dark button.bg-sky-950 {
+    background-color: #0c4a6e !important;
+    border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  }
+  html.dark button.bg-sky-950:hover {
+    background-color: #075985 !important;
+  }
+
+  /* Tipografía principal y secundaria */
+  html.dark .text-slate-900,
+  html.dark .text-slate-800,
+  html.dark .text-sky-950 {
+    color: #f8fafc !important;
+  }
+
+  html.dark .text-sky-900,
+  html.dark .text-sky-800,
+  html.dark .text-sky-700 {
+    color: #38bdf8 !important;
+  }
+
+  html.dark .text-slate-700,
+  html.dark .text-slate-600 {
+    color: #cbd5e1 !important;
+  }
+
+  html.dark .text-slate-500,
+  html.dark .text-slate-400 {
+    color: #94a3b8 !important;
+  }
+
+  html.dark .text-orange-900,
+  html.dark .text-orange-800 {
+    color: #fdba74 !important;
+  }
+
+  html.dark .text-amber-950,
+  html.dark .text-amber-900,
+  html.dark .text-amber-800 {
+    color: #fde68a !important;
+  }
+
+  html.dark .text-rose-900,
+  html.dark .text-rose-800,
+  html.dark .text-rose-700 {
+    color: #fda4af !important;
+  }
+
+  html.dark .text-teal-900,
+  html.dark .text-teal-800,
+  html.dark .text-teal-700 {
+    color: #5eead4 !important;
+  }
+
+  /* Campos de entrada, selectores y áreas de texto */
+  html.dark input:not([type="checkbox"]):not([type="radio"]),
+  html.dark select,
+  html.dark textarea {
+    background-color: #091120 !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #64748b !important;
+  }
+
+  html.dark select option {
+    background-color: #0f172a;
+    color: #f8fafc;
+  }
+
+  /* Bordes y líneas divisorias de tablas */
+  html.dark .border-slate-200,
+  html.dark .border-slate-300,
+  html.dark .border-slate-100,
+  html.dark .border-sky-200,
+  html.dark .border-sky-200\/80,
+  html.dark .border-sky-100,
+  html.dark .border-rose-100,
+  html.dark .border-orange-100 {
+    border-color: #1e293b !important;
+  }
+
+  html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+  html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+  html.dark .divide-rose-100 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #1e293b !important;
+  }
+
+  /* Hover en filas de tablas y tarjetas de catálogo */
+  html.dark tr:hover,
+  html.dark .hover\:bg-sky-50\/40:hover,
+  html.dark .hover\:bg-slate-50:hover,
+  html.dark .hover\:bg-rose-50\/40:hover {
+    background-color: rgba(30, 41, 59, 0.7) !important;
+  }
+}
