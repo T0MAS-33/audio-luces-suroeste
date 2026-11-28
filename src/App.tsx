@@ -1671,7 +1671,14 @@ export default function App() {
                                     PDF
                                   </button>
                                   <button
-                                    onClick={() => enviarFacturaPorWhatsApp(v, config)}
+                                    onClick={async () => {
+                                      const res = await enviarFacturaPorWhatsApp(v, config);
+                                      if (res.metodo !== 'share') {
+                                        mostrarAviso(
+                                          `📄 PDF descargado (Comprobante_${v.numero}.pdf). Arrástralo al chat de WhatsApp o usa 📎 Documento.`
+                                        );
+                                      }
+                                    }}
                                     className="px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                                   >
                                     <MessageCircle className="w-3.5 h-3.5" />
@@ -1827,7 +1834,14 @@ export default function App() {
                                     PDF
                                   </button>
                                   <button
-                                    onClick={() => enviarCotizacionPorWhatsApp(cot, config)}
+                                    onClick={async () => {
+                                      const res = await enviarCotizacionPorWhatsApp(cot, config);
+                                      if (res.metodo !== 'share') {
+                                        mostrarAviso(
+                                          `📄 PDF descargado (Cotizacion_${cot.numero}.pdf). Arrástralo al chat de WhatsApp o usa 📎 Documento.`
+                                        );
+                                      }
+                                    }}
                                     className="px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                                   >
                                     <MessageCircle className="w-3.5 h-3.5" />

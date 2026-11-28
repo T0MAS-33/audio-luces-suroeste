@@ -79,31 +79,31 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
   const handleEnviarWhatsApp = async () => {
     if (!telefonoWa.trim()) {
-      setMensajeEstado('Ingresa un número de WhatsApp para compartir el comprobante.');
+      setMensajeEstado('⚠️ Ingrese un número de WhatsApp para enviar el comprobante.');
       return;
     }
-    setMensajeEstado('Preparando archivo PDF y abriendo WhatsApp...');
+    setMensajeEstado('⏳ Preparando archivo PDF y abriendo WhatsApp...');
     try {
       const res = await enviarFacturaPorWhatsApp(venta, config, telefonoWa);
       if (res.metodo === 'share') {
-        setMensajeEstado('Comprobante PDF compartido exitosamente.');
+        setMensajeEstado('✅ Comprobante PDF compartido exitosamente.');
       } else {
         setMensajeEstado(
-          'Archivo PDF descargado y chat de WhatsApp abierto listo para adjuntar.'
+          '📄 Archivo PDF descargado. Se abrió WhatsApp: arrastra el archivo al chat o dale a 📎 Adjuntar > Documento para enviárselo al cliente.'
         );
       }
     } catch {
-      setMensajeEstado('Error al preparar el envío por WhatsApp.');
+      setMensajeEstado('❌ Error al preparar el envío por WhatsApp.');
     }
   };
 
   const handleEnviarCorreo = async () => {
     if (!emailDestino.trim()) {
-      setMensajeEstado('Escribe un correo electrónico de destino.');
+      setMensajeEstado('⚠️ Escribe un correo electrónico para enviar el comprobante.');
       return;
     }
     setEnviandoCorreo(true);
-    setMensajeEstado('Generando archivo PDF y enviando correo...');
+    setMensajeEstado('⏳ Generando archivo PDF oficial y preparando envío...');
     try {
       const pdfBase64 = await generarFacturaPdfCartaBase64(venta, config);
       const token = localStorage.getItem(DEMO_TOKEN_KEY);
@@ -117,12 +117,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
       });
       const data = await res.json();
       if (!res.ok || data.ok === false) {
-        setMensajeEstado(data.error || 'No se pudo enviar el correo');
+        setMensajeEstado(`❌ ${data.error || 'No se pudo enviar el correo'}`);
       } else {
-        setMensajeEstado(data.mensaje);
+        setMensajeEstado(`✅ ${data.mensaje}`);
       }
     } catch {
-      setMensajeEstado('Error de conexión al enviar correo.');
+      setMensajeEstado('❌ Error de conexión al enviar correo.');
     } finally {
       setEnviandoCorreo(false);
     }
@@ -226,7 +226,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
           )}
 
           {mensajeEstado && (
-            <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 text-sm font-medium">
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-sm font-medium">
               {mensajeEstado}
             </div>
           )}
@@ -274,6 +274,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   type="text"
                   value={telefonoWa}
                   onChange={(e) => setTelefonoWa(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleEnviarWhatsApp();
+                    }
+                  }}
                   placeholder="Ej: 3005550199"
                   className="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
@@ -297,6 +303,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   type="email"
                   value={emailDestino}
                   onChange={(e) => setEmailDestino(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleEnviarCorreo();
+                    }
+                  }}
                   placeholder="cliente@correo.com"
                   className="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600"
                 />

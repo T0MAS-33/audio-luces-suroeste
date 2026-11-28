@@ -447,70 +447,87 @@ export async function imprimirTirillaPosDirecto(
 }
 
 /**
- * Comparte o envía el Comprobante PDF por WhatsApp
+ * Envía el archivo PDF del comprobante por WhatsApp:
+ * 1. En dispositivos compatibles (celulares, tablets o navegadores con Web Share), comparte directamente el archivo PDF adjunto.
+ * 2. En computador/WhatsApp Web, descarga el PDF oficial y abre el chat del cliente con un mensaje formal para adjuntarlo.
  */
 export async function enviarFacturaPorWhatsApp(
   venta: Venta,
   config: ConfiguracionEmpresa,
   telefonoPersonalizado?: string
-): Promise<{ metodo: 'share' | 'download_wa' }> {
+): Promise<{ metodo: 'share' | 'descarga_wa' }> {
+  const esConsumidorFinal =
+    venta.clienteTipoDoc === 'CONSUMIDOR_FINAL' ||
+    venta.clienteDocumento === '222222222222' ||
+    venta.clienteNombre?.toUpperCase() === 'CONSUMIDOR FINAL';
+
+  const telefonoOrigen =
+    telefonoPersonalizado?.trim() || (!esConsumidorFinal ? venta.clienteTelefono || '' : '');
+  const telefonoBruto = telefonoOrigen.replace(/\D/g, '');
+  const telefonoColombia =
+    telefonoBruto.length === 10
+      ? `57${telefonoBruto}`
+      : telefonoBruto.startsWith('57')
+      ? telefonoBruto
+      : telefonoBruto;
+
   const doc = await crearComprobantePdfCartaDoc(venta, config);
+  const nombreArchivo = `Comprobante_${venta.numero}.pdf`;
   const pdfBlob = doc.output('blob');
-  const nombreArchivo = `${venta.numero}_${venta.clienteNombre.replace(/\s+/g, '_')}.pdf`;
   const pdfFile = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
 
-  const lineasProductos = venta.items
-    .map((i) => `• ${i.cantidad} ${i.unidad} x *${i.nombre}* = ${formatearPesos(i.totalItem)}`)
-    .join('\n');
-
-  const textoMensaje = [
-    `⚡ *${config.nombreComercial.toUpperCase()}*`,
-    `NIT: ${config.nit}-${config.digitoVerificacion} | Tel: ${config.telefono}`,
-    `--------------------------------`,
-    `🧾 *COMPROBANTE DE VENTA:* ${venta.numero}`,
-    `📅 *Fecha:* ${venta.fecha} ${venta.hora}`,
-    `👤 *Cliente:* ${venta.clienteNombre} (${venta.clienteDocumento})`,
-    `--------------------------------`,
-    `*DETALLE DE MATERIALES:*`,
-    lineasProductos,
-    `--------------------------------`,
-    `💰 *TOTAL PAGADO (${venta.metodoPago}): ${formatearPesos(venta.totalPagar)}*`,
-    `\n${config.mensajePieFactura}`,
-  ].join('\n');
-
-  const navAny = navigator as any;
-  if (!telefonoPersonalizado && navAny.canShare && navAny.canShare({ files: [pdfFile] })) {
+  // 1. Envío nativo del archivo PDF mediante la API del sistema (Celulares, Tablets y navegadores compatibles)
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [pdfFile] })
+  ) {
     try {
-      await navAny.share({
-        title: `Comprobante ${venta.numero} - ${config.nombreComercial}`,
-        text: textoMensaje,
+      await navigator.share({
         files: [pdfFile],
+        title: `Comprobante ${venta.numero}`,
+        text: `Comprobante No. ${venta.numero} - ${config.nombreComercial}`,
       });
       return { metodo: 'share' };
-    } catch {
-      // Fallback a descarga + WhatsApp Web
+    } catch (e: any) {
+      if (e?.name === 'AbortError') {
+        return { metodo: 'share' };
+      }
     }
   }
 
+  // 2. En PC de escritorio: Descargamos el archivo PDF automáticamente
   doc.save(nombreArchivo);
 
-  const telBruto = (telefonoPersonalizado || venta.clienteTelefono || '').replace(/\D/g, '');
-  const telColombia = telBruto.length === 10 ? `57${telBruto}` : telBruto;
-  const urlWa = telColombia
-    ? `https://wa.me/${telColombia}?text=${encodeURIComponent(textoMensaje)}`
+  const textoMensaje = [
+    `📄 *COMPROBANTE DE VENTA No. ${venta.numero}*`,
+    `⚡ *${config.nombreComercial.toUpperCase()}*`,
+    `NIT: ${config.nit}-${config.digitoVerificacion} | Tel: ${config.telefono}`,
+    `--------------------------------`,
+    `👤 *Cliente:* ${venta.clienteNombre} (${venta.clienteDocumento})`,
+    `💳 *Pago:* ${venta.metodoPago}`,
+    `💰 *TOTAL: ${formatearPesos(venta.totalPagar)}*`,
+    `📅 *Fecha:* ${venta.fecha} ${venta.hora}`,
+    `--------------------------------`,
+    `📎 *Adjunto le compartimos su archivo PDF oficial.*`,
+    `¡Muchas gracias por su compra!`,
+  ].join('\n');
+
+  const urlWa = telefonoColombia
+    ? `https://wa.me/${telefonoColombia}?text=${encodeURIComponent(textoMensaje)}`
     : `https://wa.me/?text=${encodeURIComponent(textoMensaje)}`;
 
   window.open(urlWa, '_blank', 'noopener,noreferrer');
-  return { metodo: 'download_wa' };
+  return { metodo: 'descarga_wa' };
 }
 
 /**
- * Descarga PDF de Cotización Comercial Eléctrica
+ * Genera el documento PDF de Cotización Comercial Eléctrica
  */
-export async function descargarCotizacionPdf(
+export async function crearCotizacionPdfDoc(
   cot: Cotizacion,
   config: ConfiguracionEmpresa
-): Promise<void> {
+): Promise<jsPDF> {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const logoDataUrl = await obtenerLogoBase64();
 
@@ -578,41 +595,75 @@ export async function descargarCotizacionPdf(
   doc.setTextColor(8, 47, 73);
   doc.text(`TOTAL COTIZADO: ${formatearPesos(cot.totalPagar)}`, 196, finalY, { align: 'right' });
 
-  doc.save(`${cot.numero}_${cot.clienteNombre.replace(/\s+/g, '_')}.pdf`);
+  return doc;
+}
+
+/**
+ * Descarga PDF de Cotización Comercial Eléctrica
+ */
+export async function descargarCotizacionPdf(
+  cot: Cotizacion,
+  config: ConfiguracionEmpresa
+): Promise<void> {
+  const doc = await crearCotizacionPdfDoc(cot, config);
+  doc.save(`Cotizacion_${cot.numero}.pdf`);
 }
 
 export async function enviarCotizacionPorWhatsApp(
   cot: Cotizacion,
   config: ConfiguracionEmpresa
-): Promise<void> {
-  await descargarCotizacionPdf(cot, config);
+): Promise<{ metodo: 'share' | 'descarga_wa' }> {
+  const doc = await crearCotizacionPdfDoc(cot, config);
+  const nombreArchivo = `Cotizacion_${cot.numero}.pdf`;
+  const pdfBlob = doc.output('blob');
+  const pdfFile = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
 
-  const lineasProductos = cot.items
-    .map((i) => `• ${i.cantidad} ${i.unidad} x *${i.nombre}* = ${formatearPesos(i.totalItem)}`)
-    .join('\n');
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [pdfFile] })
+  ) {
+    try {
+      await navigator.share({
+        files: [pdfFile],
+        title: `Cotización ${cot.numero}`,
+        text: `Cotización No. ${cot.numero} - ${config.nombreComercial}`,
+      });
+      return { metodo: 'share' };
+    } catch (e: any) {
+      if (e?.name === 'AbortError') {
+        return { metodo: 'share' };
+      }
+    }
+  }
+
+  doc.save(nombreArchivo);
 
   const textoMensaje = [
+    `📋 *COTIZACIÓN COMERCIAL No. ${cot.numero}*`,
     `⚡ *${config.nombreComercial.toUpperCase()}*`,
     `NIT: ${config.nit}-${config.digitoVerificacion} | Tel: ${config.telefono}`,
     `--------------------------------`,
-    `📋 *COTIZACIÓN COMERCIAL:* ${cot.numero}`,
-    `📅 *Fecha:* ${cot.fecha} (Validez: ${cot.validezDias} días)`,
     `👤 *Cliente:* ${cot.clienteNombre} (${cot.clienteDocumento})`,
-    `--------------------------------`,
-    `*MATERIALES COTIZADOS:*`,
-    lineasProductos,
-    `--------------------------------`,
+    `📅 *Fecha:* ${cot.fecha} (Validez: ${cot.validezDias} días)`,
     `💰 *TOTAL COTIZADO: ${formatearPesos(cot.totalPagar)}*`,
-    `\n¡Quedamos atentos a su pedido en ${config.nombreComercial}!`,
+    `--------------------------------`,
+    `📎 *Adjunto le compartimos su cotización oficial en PDF.*`,
+    `¡Quedamos atentos a su pedido!`,
   ].join('\n');
 
-  const telBruto = (cot.clienteTelefono || '').replace(/\D/g, '');
-  const telColombia = telBruto.length === 10 ? `57${telBruto}` : telBruto;
+  const esConsumidorFinal =
+    cot.clienteDocumento === '222222222222' ||
+    cot.clienteNombre?.toUpperCase() === 'CONSUMIDOR FINAL';
+  const telBruto = (!esConsumidorFinal ? cot.clienteTelefono || '' : '').replace(/\D/g, '');
+  const telColombia =
+    telBruto.length === 10 ? `57${telBruto}` : telBruto.startsWith('57') ? telBruto : telBruto;
   const urlWa = telColombia
     ? `https://wa.me/${telColombia}?text=${encodeURIComponent(textoMensaje)}`
     : `https://wa.me/?text=${encodeURIComponent(textoMensaje)}`;
 
   window.open(urlWa, '_blank', 'noopener,noreferrer');
+  return { metodo: 'descarga_wa' };
 }
 
 /**
