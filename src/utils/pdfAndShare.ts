@@ -115,6 +115,9 @@ function obtenerCorreoEmpresaVisible(config: ConfiguracionEmpresa): string {
 interface OpcionesEncabezadoPdf {
   bgRgb: [number, number, number];
   accentRgb: [number, number, number];
+  cardBgRgb: [number, number, number];
+  cardBorderRgb: [number, number, number];
+  cardDividerRgb: [number, number, number];
   badgeTitleColor: [number, number, number];
   tituloDocumento: string;
   numeroDocumento: string;
@@ -218,32 +221,34 @@ function dibujarEncabezadoPdfCarta(
     curY += 3.8;
   });
 
-  // Tarjeta blanca derecha centrada verticalmente
+  // Panel derecho integrado en tonos oscuros de la paleta (sin parche blanco)
   const cardH = opciones.subtitulo2 ? 32 : 30;
   const cardY = (headerHeight - cardH) / 2;
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(136, cardY, 60, cardH, 2.5, 2.5, 'F');
+  doc.setFillColor(...opciones.cardBgRgb);
+  doc.setDrawColor(...opciones.cardBorderRgb);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(136, cardY, 60, cardH, 2.5, 2.5, 'FD');
 
   doc.setTextColor(...opciones.badgeTitleColor);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
+  doc.setFontSize(8.8);
   doc.text(opciones.tituloDocumento, 166, cardY + 7, { align: 'center' });
 
-  doc.setTextColor(15, 23, 42);
-  doc.setFontSize(13.5);
-  doc.text(opciones.numeroDocumento, 166, cardY + 15, { align: 'center' });
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(14);
+  doc.text(opciones.numeroDocumento, 166, cardY + 15.2, { align: 'center' });
 
-  doc.setDrawColor(226, 232, 240);
+  doc.setDrawColor(...opciones.cardDividerRgb);
   doc.setLineWidth(0.25);
-  doc.line(142, cardY + 18, 190, cardY + 18);
+  doc.line(142, cardY + 18.2, 190, cardY + 18.2);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.8);
-  doc.setTextColor(71, 85, 105);
-  doc.text(opciones.subtitulo1, 166, cardY + 23, { align: 'center' });
+  doc.setTextColor(226, 232, 240);
+  doc.text(opciones.subtitulo1, 166, cardY + 23.2, { align: 'center' });
 
   if (opciones.subtitulo2) {
-    doc.text(opciones.subtitulo2, 166, cardY + 27.8, { align: 'center' });
+    doc.text(opciones.subtitulo2, 166, cardY + 28, { align: 'center' });
   }
 
   return headerHeight + 7.5;
@@ -267,7 +272,10 @@ export async function crearComprobantePdfCartaDoc(
   const startClienteY = dibujarEncabezadoPdfCarta(doc, config, logoDataUrl, {
     bgRgb: [8, 47, 73],
     accentRgb: [2, 132, 199],
-    badgeTitleColor: [2, 132, 199],
+    cardBgRgb: [12, 74, 110],
+    cardBorderRgb: [14, 165, 233],
+    cardDividerRgb: [3, 105, 161],
+    badgeTitleColor: [125, 211, 252],
     tituloDocumento: 'COMPROBANTE DE VENTA',
     numeroDocumento: venta.numero,
     subtitulo1: `Fecha: ${venta.fecha}  •  ${venta.hora}`,
@@ -711,7 +719,10 @@ export async function crearCotizacionPdfDoc(
   const startClienteY = dibujarEncabezadoPdfCarta(doc, config, logoDataUrl, {
     bgRgb: [8, 47, 73],
     accentRgb: [234, 88, 12],
-    badgeTitleColor: [234, 88, 12],
+    cardBgRgb: [12, 74, 110],
+    cardBorderRgb: [249, 115, 22],
+    cardDividerRgb: [3, 105, 161],
+    badgeTitleColor: [253, 186, 116],
     tituloDocumento: 'COTIZACIÓN COMERCIAL',
     numeroDocumento: cot.numero,
     subtitulo1: `Fecha: ${cot.fecha}`,
@@ -1096,7 +1107,10 @@ export async function descargarNotaCreditoPdfCarta(
   const startClienteY = dibujarEncabezadoPdfCarta(doc, config, logoDataUrl, {
     bgRgb: [136, 19, 55],
     accentRgb: [225, 29, 72],
-    badgeTitleColor: [136, 19, 55],
+    cardBgRgb: [159, 18, 57],
+    cardBorderRgb: [251, 113, 133],
+    cardDividerRgb: [190, 18, 60],
+    badgeTitleColor: [254, 205, 211],
     tituloDocumento: 'NOTA CRÉDITO',
     numeroDocumento: nota.numero,
     subtitulo1: `Aplica a: ${nota.ventaNumero}`,
