@@ -737,9 +737,9 @@ function initDefaultUsuarios() {
     }
   ];
 }
-function buildCleanDemoSeed(preserveUsers) {
-  const productos = buildCatalogoElectricoInicial();
-  const kardex = productos.map((p) => ({
+function buildCleanDemoSeed(preserveUsers, repopulateCatalog = false) {
+  const productos = repopulateCatalog ? buildCatalogoElectricoInicial() : [];
+  const kardex = repopulateCatalog ? productos.map((p) => ({
     id: `kar-init-${p.id}`,
     fecha: FECHA_BASE,
     productoId: p.id,
@@ -750,7 +750,7 @@ function buildCleanDemoSeed(preserveUsers) {
     stockNuevo: p.stock,
     referencia: "Inventario Inicial Almac\xE9n El\xE9ctrico",
     costoUnitario: p.precioCosto
-  }));
+  })) : [];
   return {
     productos,
     clientes: [...CLIENTES_INICIALES],
@@ -769,8 +769,8 @@ function normalizeDb(parsed) {
   if (!parsed.cotizaciones) parsed.cotizaciones = [];
   if (!parsed.ventas) parsed.ventas = [];
   if (!parsed.kardex) parsed.kardex = [];
-  if (!parsed.productos || parsed.productos.length === 0) {
-    parsed.productos = buildCatalogoElectricoInicial();
+  if (!parsed.productos) {
+    parsed.productos = [];
   }
   if (!parsed.clientes || parsed.clientes.length === 0) {
     parsed.clientes = [...CLIENTES_INICIALES];
@@ -852,9 +852,9 @@ async function writeDb(data) {
   const targetFile = getLocalDbPath();
   fs.writeFileSync(targetFile, JSON.stringify(data, null, 2), "utf8");
 }
-async function resetDemoDb() {
+async function resetDemoDb(repopulateCatalog = false) {
   const current = await readDb();
-  const clean = buildCleanDemoSeed(current.usuarios);
+  const clean = buildCleanDemoSeed(current.usuarios, repopulateCatalog);
   clean.config = {
     ...current.config,
     consecutivoVentaActual: 1001,
@@ -1649,10 +1649,26 @@ function createApp() {
     res.json({ config: sanitizeConfigForUser(db.config, req.user?.rol) });
   });
   app2.post("/api/demo/reset", requireAdmin, async (req, res) => {
-    const clean = await resetDemoDb();
+    const restaurarCatalogo = req.body && req.body.restaurarCatalogo === true;
+    const clean = await resetDemoDb(restaurarCatalogo);
     res.json({
       ok: true,
-      mensaje: "Demo restablecido en limpio: 32 productos el\xE9ctricos con stock inicial y 0 transacciones.",
+      mensaje: restaurarCatalogo ? "Cat\xE1logo de demostraci\xF3n cargado con \xE9xito: 32 referencias el\xE9ctricas y stock inicial." : "Base de datos limpiada completamente: 0 productos en inventario y 0 transacciones.",
+      productos: clean.productos,
+      clientes: clean.clientes,
+      ventas: clean.ventas,
+      cotizaciones: clean.cotizaciones,
+      kardex: clean.kardex,
+      cajasDiarias: clean.cajasDiarias,
+      notasCredito: clean.notasCredito,
+      config: sanitizeConfigForUser(clean.config, req.user?.rol)
+    });
+  });
+  app2.post("/api/demo/wipe", requireAdmin, async (req, res) => {
+    const clean = await resetDemoDb(false);
+    res.json({
+      ok: true,
+      mensaje: "Base de datos limpiada completamente: 0 productos en inventario y 0 transacciones.",
       productos: clean.productos,
       clientes: clean.clientes,
       ventas: clean.ventas,

@@ -557,20 +557,25 @@ function initDefaultUsuarios(): UsuarioConPassword[] {
   ];
 }
 
-export function buildCleanDemoSeed(preserveUsers?: UsuarioConPassword[]): DatabaseSchema {
-  const productos = buildCatalogoElectricoInicial();
-  const kardex: MovimientoKardex[] = productos.map((p) => ({
-    id: `kar-init-${p.id}`,
-    fecha: FECHA_BASE,
-    productoId: p.id,
-    productoNombre: p.nombre,
-    tipo: 'AJUSTE_INVENTARIO',
-    cantidad: p.stock,
-    stockAnterior: 0,
-    stockNuevo: p.stock,
-    referencia: 'Inventario Inicial Almacén Eléctrico',
-    costoUnitario: p.precioCosto,
-  }));
+export function buildCleanDemoSeed(
+  preserveUsers?: UsuarioConPassword[],
+  repopulateCatalog: boolean = false
+): DatabaseSchema {
+  const productos = repopulateCatalog ? buildCatalogoElectricoInicial() : [];
+  const kardex: MovimientoKardex[] = repopulateCatalog
+    ? productos.map((p) => ({
+        id: `kar-init-${p.id}`,
+        fecha: FECHA_BASE,
+        productoId: p.id,
+        productoNombre: p.nombre,
+        tipo: 'AJUSTE_INVENTARIO',
+        cantidad: p.stock,
+        stockAnterior: 0,
+        stockNuevo: p.stock,
+        referencia: 'Inventario Inicial Almacén Eléctrico',
+        costoUnitario: p.precioCosto,
+      }))
+    : [];
 
   return {
     productos,
@@ -591,8 +596,8 @@ function normalizeDb(parsed: DatabaseSchema): DatabaseSchema {
   if (!parsed.cotizaciones) parsed.cotizaciones = [];
   if (!parsed.ventas) parsed.ventas = [];
   if (!parsed.kardex) parsed.kardex = [];
-  if (!parsed.productos || parsed.productos.length === 0) {
-    parsed.productos = buildCatalogoElectricoInicial();
+  if (!parsed.productos) {
+    parsed.productos = [];
   }
   if (!parsed.clientes || parsed.clientes.length === 0) {
     parsed.clientes = [...CLIENTES_INICIALES];
@@ -689,9 +694,9 @@ export async function writeDb(data: DatabaseSchema): Promise<void> {
   fs.writeFileSync(targetFile, JSON.stringify(data, null, 2), 'utf8');
 }
 
-export async function resetDemoDb(): Promise<DatabaseSchema> {
+export async function resetDemoDb(repopulateCatalog: boolean = false): Promise<DatabaseSchema> {
   const current = await readDb();
-  const clean = buildCleanDemoSeed(current.usuarios);
+  const clean = buildCleanDemoSeed(current.usuarios, repopulateCatalog);
   clean.config = {
     ...current.config,
     consecutivoVentaActual: 1001,
@@ -700,4 +705,8 @@ export async function resetDemoDb(): Promise<DatabaseSchema> {
   };
   await writeDb(clean);
   return clean;
+}
+
+export async function wipeAllData(): Promise<DatabaseSchema> {
+  return resetDemoDb(false);
 }

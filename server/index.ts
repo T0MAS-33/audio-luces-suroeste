@@ -1025,12 +1025,32 @@ export function createApp() {
     res.json({ config: sanitizeConfigForUser(db.config, req.user?.rol) });
   });
 
-  // 14. Reiniciar Demo a estado limpio de fábrica (Exclusivo ADMIN)
+  // 14. Reiniciar o Vaciar Base de Datos (Exclusivo ADMIN)
   app.post('/api/demo/reset', requireAdmin, async (req: AuthenticatedRequest, res) => {
-    const clean = await resetDemoDb();
+    const restaurarCatalogo = req.body && req.body.restaurarCatalogo === true;
+    const clean = await resetDemoDb(restaurarCatalogo);
     res.json({
       ok: true,
-      mensaje: 'Demo restablecido en limpio: 32 productos eléctricos con stock inicial y 0 transacciones.',
+      mensaje: restaurarCatalogo
+        ? 'Catálogo de demostración cargado con éxito: 32 referencias eléctricas y stock inicial.'
+        : 'Base de datos limpiada completamente: 0 productos en inventario y 0 transacciones.',
+      productos: clean.productos,
+      clientes: clean.clientes,
+      ventas: clean.ventas,
+      cotizaciones: clean.cotizaciones,
+      kardex: clean.kardex,
+      cajasDiarias: clean.cajasDiarias,
+      notasCredito: clean.notasCredito,
+      config: sanitizeConfigForUser(clean.config, req.user?.rol),
+    });
+  });
+
+  // 15. Vaciar completamente la base de datos (0 productos, 0 ventas)
+  app.post('/api/demo/wipe', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const clean = await resetDemoDb(false);
+    res.json({
+      ok: true,
+      mensaje: 'Base de datos limpiada completamente: 0 productos en inventario y 0 transacciones.',
       productos: clean.productos,
       clientes: clean.clientes,
       ventas: clean.ventas,

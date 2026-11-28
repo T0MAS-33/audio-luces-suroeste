@@ -708,12 +708,16 @@ export default function App() {
     }
   };
 
-  const handleReiniciarDemo = async () => {
+  const handleVaciarBaseDatos = async () => {
     if (!confirmandoResetDemo) {
       setConfirmandoResetDemo(true);
       return;
     }
-    const res = await authFetch('/api/demo/reset', { method: 'POST' });
+    const res = await authFetch('/api/demo/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ restaurarCatalogo: false }),
+    });
     const data = await res.json();
     if (res.ok && data.ok) {
       setProductos(data.productos);
@@ -726,10 +730,32 @@ export default function App() {
       setConfig(data.config);
       setCarrito([]);
       setConfirmandoResetDemo(false);
-      mostrarAviso(data.mensaje);
+      mostrarAviso(data.mensaje || 'Base de datos limpiada: 0 productos en inventario y 0 transacciones.');
     } else {
-      mostrarAviso(data.error || 'Error restableciendo el demo.');
+      mostrarAviso(data.error || 'Error vaciando la base de datos.');
       setConfirmandoResetDemo(false);
+    }
+  };
+
+  const handleCargarCatalogoDemo = async () => {
+    const res = await authFetch('/api/demo/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ restaurarCatalogo: true }),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      setProductos(data.productos);
+      setClientes(data.clientes);
+      setVentas(data.ventas);
+      setCotizaciones(data.cotizaciones);
+      setKardex(data.kardex);
+      setCajasDiarias(data.cajasDiarias);
+      setNotasCredito(data.notasCredito);
+      setConfig(data.config);
+      mostrarAviso(data.mensaje || 'Catálogo demo cargado (32 referencias eléctricas).');
+    } else {
+      mostrarAviso(data.error || 'Error cargando catálogo demo.');
     }
   };
 
@@ -958,7 +984,9 @@ export default function App() {
                 {productosFiltradosVenta.length === 0 ? (
                   <div className="sm:col-span-2 p-8 text-center rounded-xl border border-dashed border-slate-300 space-y-2">
                     <p className="text-sm font-semibold text-slate-600">
-                      No se encontró "{busquedaVenta}" en el catálogo.
+                      {productos.length === 0
+                        ? 'El inventario está en cero. Registra el primer material para comenzar a facturar.'
+                        : `No se encontró "${busquedaVenta}" en el catálogo.`}
                     </p>
                     <button
                       type="button"
@@ -970,10 +998,12 @@ export default function App() {
                           productoEditar: null,
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer"
                     >
                       <PackagePlus className="w-4 h-4" />
-                      Crearlo y agregarlo a esta venta
+                      {productos.length === 0
+                        ? 'Registrar Primer Material'
+                        : 'Crearlo y agregarlo a esta venta'}
                     </button>
                   </div>
                 ) : (
@@ -1337,7 +1367,26 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
-                    {productosFiltradosInventario.map((p) => {
+                    {productosFiltradosInventario.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-12 text-center text-slate-500 text-xs">
+                          <div className="flex flex-col items-center justify-center gap-2">
+                            <PackagePlus className="w-8 h-8 text-sky-400 stroke-1" />
+                            <p className="font-bold text-sm text-slate-700">
+                              {productos.length === 0
+                                ? 'Inventario completamente vacío (0 referencias)'
+                                : 'No se encontraron referencias con los filtros actuales'}
+                            </p>
+                            <p className="text-slate-500 max-w-sm">
+                              {productos.length === 0
+                                ? 'Haz clic en "Nueva Referencia" para comenzar a ingresar los materiales y productos de tu almacén eléctrico.'
+                                : 'Prueba cambiando el término de búsqueda o seleccionando otra categoría.'}
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      productosFiltradosInventario.map((p) => {
                       const bajo = p.stock <= p.stockMinimo;
                       return (
                         <tr key={p.id} className="hover:bg-sky-50/40">
@@ -1405,7 +1454,7 @@ export default function App() {
                           </td>
                         </tr>
                       );
-                    })}
+                    }))}
                   </tbody>
                 </table>
               </div>
@@ -1429,7 +1478,14 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {kardex.slice(0, 25).map((mov) => (
+                    {kardex.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
+                          Sin movimientos de kardex registrados. Al agregar stock o registrar ventas aparecerá aquí el historial.
+                        </td>
+                      </tr>
+                    ) : (
+                      kardex.slice(0, 25).map((mov) => (
                       <tr key={mov.id}>
                         <td className="py-2 px-3 text-slate-500">
                           {new Date(mov.fecha).toLocaleString('es-CO')}
@@ -1450,7 +1506,7 @@ export default function App() {
                         </td>
                         <td className="py-2 px-3 text-slate-600">{mov.referencia}</td>
                       </tr>
-                    ))}
+                    )))}
                   </tbody>
                 </table>
               </div>
@@ -2138,41 +2194,67 @@ export default function App() {
               </div>
             </form>
 
-            {/* Tarjeta de Reinicio Rápido para Demostraciones */}
-            <div className="bg-white rounded-2xl p-6 shadow-xs border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                  <RefreshCw className="w-4 h-4 text-orange-600" />
-                  Restablecer Demo en Limpio
-                </h3>
-                <p className="text-xs text-slate-600 max-w-xl">
-                  Borra todas las ventas, notas crédito, cotizaciones y cierres de prueba realizados durante una presentación, y restaura el stock original de las 32 referencias eléctricas.
-                </p>
-              </div>
+            {/* Tarjetas de Gestión y Limpieza de Base de Datos */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Tarjeta 1: Limpieza Total a Cero */}
+              <div className="bg-white rounded-2xl p-6 shadow-xs border border-rose-200 flex flex-col justify-between gap-4">
+                <div className="space-y-1">
+                  <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <Trash2 className="w-4 h-4 text-rose-600" />
+                    Limpiar Base de Datos Completa
+                  </h3>
+                  <p className="text-xs text-slate-600">
+                    Deja el sistema completamente en blanco: <strong>0 productos en inventario</strong>, 0 ventas, 0 cotizaciones, 0 notas crédito y 0 movimientos. Ideal para iniciar desde cero con las referencias reales del almacén.
+                  </p>
+                </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                {confirmandoResetDemo && (
+                <div className="flex items-center gap-2 pt-2 border-t border-rose-100">
+                  {confirmandoResetDemo && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmandoResetDemo(false)}
+                      className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setConfirmandoResetDemo(false)}
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                    onClick={handleVaciarBaseDatos}
+                    className={`px-4 py-2.5 rounded-xl text-white text-xs font-extrabold shadow-sm cursor-pointer transition ${
+                      confirmandoResetDemo
+                        ? 'bg-rose-700 hover:bg-rose-800 ring-2 ring-rose-400'
+                        : 'bg-rose-600 hover:bg-rose-700'
+                    }`}
                   >
-                    Cancelar
+                    {confirmandoResetDemo
+                      ? '⚠️ Confirmar: Vaciar Todo a 0'
+                      : 'Vaciar Inventario y Base de Datos'}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleReiniciarDemo}
-                  className={`px-5 py-2.5 rounded-xl text-white text-xs font-extrabold shadow-sm cursor-pointer ${
-                    confirmandoResetDemo
-                      ? 'bg-rose-600 hover:bg-rose-700'
-                      : 'bg-orange-600 hover:bg-orange-500'
-                  }`}
-                >
-                  {confirmandoResetDemo
-                    ? 'Confirmar: Dejar Demo en Cero'
-                    : 'Reiniciar Datos del Demo'}
-                </button>
+                </div>
+              </div>
+
+              {/* Tarjeta 2: Cargar Catálogo Demo de Muestra */}
+              <div className="bg-white rounded-2xl p-6 shadow-xs border border-orange-200 flex flex-col justify-between gap-4">
+                <div className="space-y-1">
+                  <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4 text-orange-600" />
+                    Cargar Catálogo Demo (32 Materiales)
+                  </h3>
+                  <p className="text-xs text-slate-600">
+                    Carga el catálogo de muestra con 32 referencias eléctricas (cables por metro, breakers, iluminación LED, tubería conduit y aparatos) con stock inicial para presentaciones de venta.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 pt-2 border-t border-orange-100">
+                  <button
+                    type="button"
+                    onClick={handleCargarCatalogoDemo}
+                    className="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-extrabold shadow-sm cursor-pointer transition"
+                  >
+                    Cargar Catálogo de Muestra (32 Ítems)
+                  </button>
+                </div>
               </div>
             </div>
           </div>
