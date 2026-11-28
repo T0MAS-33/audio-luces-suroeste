@@ -1,4 +1,4 @@
-import jsPDF from 'jspdf';
+import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ConfiguracionEmpresa, Cotizacion, NotaCredito, Venta } from '../types';
 
@@ -98,8 +98,159 @@ export async function obtenerLogoTirillaBase64(
   return cachedLogoTirillaPng || obtenerLogoBase64();
 }
 
+function obtenerCorreoEmpresaVisible(config: ConfiguracionEmpresa): string {
+  if (config.smtpEmail && config.smtpEmail.includes('@')) {
+    return config.smtpEmail.trim();
+  }
+  if (
+    config.emailEmpresa &&
+    config.emailEmpresa.includes('@') &&
+    config.emailEmpresa !== 'ventas@electrovolt-demo.co'
+  ) {
+    return config.emailEmpresa.trim();
+  }
+  return '';
+}
+
+interface OpcionesEncabezadoPdf {
+  bgRgb: [number, number, number];
+  accentRgb: [number, number, number];
+  badgeTitleColor: [number, number, number];
+  tituloDocumento: string;
+  numeroDocumento: string;
+  subtitulo1: string;
+  subtitulo2?: string;
+}
+
 /**
- * Genera documento PDF tamaño Carta (A4) limpio para Comprobante de Venta
+ * Dibuja un encabezado A4 limpio con cálculo dinámico de saltos de línea (0 textos montados)
+ * y devuelve la coordenada Y exacta donde debe iniciar el cuerpo del documento.
+ */
+function dibujarEncabezadoPdfCarta(
+  doc: jsPDF,
+  config: ConfiguracionEmpresa,
+  logoDataUrl: string | null,
+  opciones: OpcionesEncabezadoPdf
+): number {
+  const textStartX = logoDataUrl ? 48 : 14;
+  const maxTextWidth = 132 - textStartX; // Hasta x=132 (deja margen limpio antes de la tarjeta en x=136)
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12.5);
+  const lineasNombre = doc
+    .splitTextToSize((config.nombreComercial || 'ALMACÉN ELÉCTRICO').toUpperCase(), maxTextWidth)
+    .slice(0, 2);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  const lineasRegimen = config.regimen
+    ? doc.splitTextToSize(config.regimen, maxTextWidth).slice(0, 2)
+    : [];
+
+  const ubicacionTexto = [config.direccion, config.ciudad].filter(Boolean).join('  •  ');
+  const lineasUbicacion = ubicacionTexto
+    ? doc.splitTextToSize(ubicacionTexto, maxTextWidth).slice(0, 2)
+    : [];
+
+  const correoVisible = obtenerCorreoEmpresaVisible(config);
+  const lineaContacto = correoVisible
+    ? `Tel: ${config.telefono}  •  ${correoVisible}`
+    : `Tel / WhatsApp: ${config.telefono}`;
+  const lineasContacto = doc.splitTextToSize(lineaContacto, maxTextWidth).slice(0, 2);
+
+  // Calcular altura total requerida del bloque de texto izquierdo
+  const altoBloqueTexto =
+    lineasNombre.length * 5.0 +
+    4.3 + // Línea de NIT
+    lineasRegimen.length * 3.8 +
+    lineasUbicacion.length * 3.8 +
+    lineasContacto.length * 3.8;
+
+  const headerHeight = Math.max(41, Math.ceil(altoBloqueTexto + 9));
+
+  // Fondo principal del encabezado + franja inferior de acento
+  doc.setFillColor(...opciones.bgRgb);
+  doc.rect(0, 0, 210, headerHeight, 'F');
+  doc.setFillColor(...opciones.accentRgb);
+  doc.rect(0, headerHeight, 210, 1.3, 'F');
+
+  // Logo centrado verticalmente a la izquierda
+  if (logoDataUrl) {
+    const logoBoxY = (headerHeight - 30) / 2;
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(14, logoBoxY, 30, 30, 3, 3, 'F');
+    doc.addImage(logoDataUrl, 'PNG', 15.5, logoBoxY + 1.5, 27, 27);
+  }
+
+  // Renderizado secuencial sin superposición (cursor curY)
+  let curY = Math.max(9.5, (headerHeight - altoBloqueTexto) / 2 + 3.8);
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12.5);
+  lineasNombre.forEach((linea: string) => {
+    doc.text(linea, textStartX, curY);
+    curY += 5.0;
+  });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(186, 230, 253); // sky-200
+  doc.text(`NIT: ${config.nit}-${config.digitoVerificacion}`, textStartX, curY);
+  curY += 4.2;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.0);
+  doc.setTextColor(226, 232, 240); // slate-200
+  lineasRegimen.forEach((linea: string) => {
+    doc.text(linea, textStartX, curY);
+    curY += 3.8;
+  });
+
+  lineasUbicacion.forEach((linea: string) => {
+    doc.text(linea, textStartX, curY);
+    curY += 3.8;
+  });
+
+  doc.setTextColor(255, 255, 255);
+  lineasContacto.forEach((linea: string) => {
+    doc.text(linea, textStartX, curY);
+    curY += 3.8;
+  });
+
+  // Tarjeta blanca derecha centrada verticalmente
+  const cardH = opciones.subtitulo2 ? 32 : 30;
+  const cardY = (headerHeight - cardH) / 2;
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(136, cardY, 60, cardH, 2.5, 2.5, 'F');
+
+  doc.setTextColor(...opciones.badgeTitleColor);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.text(opciones.tituloDocumento, 166, cardY + 7, { align: 'center' });
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(13.5);
+  doc.text(opciones.numeroDocumento, 166, cardY + 15, { align: 'center' });
+
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.25);
+  doc.line(142, cardY + 18, 190, cardY + 18);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  doc.setTextColor(71, 85, 105);
+  doc.text(opciones.subtitulo1, 166, cardY + 23, { align: 'center' });
+
+  if (opciones.subtitulo2) {
+    doc.text(opciones.subtitulo2, 166, cardY + 27.8, { align: 'center' });
+  }
+
+  return headerHeight + 7.5;
+}
+
+/**
+ * Genera documento PDF tamaño Carta (A4) limpio y organizado para Comprobante de Venta
  */
 export async function crearComprobantePdfCartaDoc(
   venta: Venta,
@@ -113,51 +264,14 @@ export async function crearComprobantePdfCartaDoc(
 
   const logoDataUrl = await obtenerLogoBase64();
 
-  // Encabezado Azul Tablero Industrial (#082f49)
-  doc.setFillColor(8, 47, 73);
-  doc.rect(0, 0, 210, 38, 'F');
-
-  let textStartX = 14;
-  if (logoDataUrl) {
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(14, 4, 30, 30, 3, 3, 'F');
-    doc.addImage(logoDataUrl, 'PNG', 15, 5, 28, 28);
-    textStartX = 48;
-  }
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text(config.nombreComercial.toUpperCase(), textStartX, 12, { maxWidth: 84 });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.text(`NIT: ${config.nit}-${config.digitoVerificacion} | ${config.regimen}`, textStartX, 18.5, {
-    maxWidth: 84,
+  const startClienteY = dibujarEncabezadoPdfCarta(doc, config, logoDataUrl, {
+    bgRgb: [8, 47, 73],
+    accentRgb: [2, 132, 199],
+    badgeTitleColor: [2, 132, 199],
+    tituloDocumento: 'COMPROBANTE DE VENTA',
+    numeroDocumento: venta.numero,
+    subtitulo1: `Fecha: ${venta.fecha}  •  ${venta.hora}`,
   });
-  const ubicacionEmpresa =
-    config.departamento && config.departamento !== config.ciudad
-      ? `${config.direccion} - ${config.ciudad} (${config.departamento})`
-      : `${config.direccion} - ${config.ciudad}`;
-  doc.text(ubicacionEmpresa, textStartX, 24, { maxWidth: 84 });
-  doc.text(`Tel: ${config.telefono} | ${config.emailEmpresa}`, textStartX, 29.5, { maxWidth: 84 });
-
-  // Recuadro derecho del comprobante
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(136, 5, 60, 28, 2, 2, 'F');
-  doc.setTextColor(2, 132, 199); // sky-600
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.text('COMPROBANTE DE VENTA', 166, 12.5, { align: 'center' });
-
-  doc.setTextColor(8, 47, 73);
-  doc.setFontSize(13);
-  doc.text(venta.numero, 166, 21, { align: 'center' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`Fecha: ${venta.fecha} ${venta.hora}`, 166, 28.5, { align: 'center' });
 
   const esConsumidorFinal =
     venta.clienteTipoDoc === 'CONSUMIDOR_FINAL' ||
@@ -165,52 +279,65 @@ export async function crearComprobantePdfCartaDoc(
     venta.clienteNombre?.toUpperCase() === 'CONSUMIDOR FINAL';
 
   const telContacto =
-    esConsumidorFinal || !venta.clienteTelefono
-      ? config.telefono
-      : venta.clienteTelefono;
-  const emailContacto =
-    esConsumidorFinal || !venta.clienteEmail
-      ? config.emailEmpresa
-      : venta.clienteEmail;
+    esConsumidorFinal || !venta.clienteTelefono ? config.telefono : venta.clienteTelefono;
+  const correoCliente = !esConsumidorFinal && venta.clienteEmail ? venta.clienteEmail : '';
+  const contactoMostrar = correoCliente ? `${telContacto}  •  ${correoCliente}` : telContacto;
+  const direccionMostrar = esConsumidorFinal
+    ? 'Mostrador Principal'
+    : venta.clienteDireccion || config.ciudad;
 
+  const estadoTexto =
+    venta.estado === 'ANULADA_TOTAL'
+      ? 'ANULADO CON NOTA CRÉDITO'
+      : venta.estado === 'ANULADA_PARCIAL'
+      ? 'CON DEVOLUCIÓN PARCIAL'
+      : 'PAGADO / ENTREGADO';
+
+  // Tabla de datos del cliente con anchos exactos (28 + 68 + 34 + 52 = 182mm)
   autoTable(doc, {
-    startY: 44,
+    startY: startClienteY,
     margin: { left: 14, right: 14 },
     theme: 'grid',
-    styles: { fontSize: 8.5, cellPadding: 2.6, textColor: [15, 23, 42] },
+    styles: {
+      fontSize: 8.5,
+      cellPadding: { top: 2.5, bottom: 2.5, left: 3, right: 3 },
+      textColor: [15, 23, 42],
+      lineColor: [203, 213, 225],
+      lineWidth: 0.25,
+    },
+    columnStyles: {
+      0: { cellWidth: 28, fillColor: [248, 250, 252], fontStyle: 'bold', textColor: [8, 47, 73] },
+      1: { cellWidth: 68 },
+      2: { cellWidth: 34, fillColor: [248, 250, 252], fontStyle: 'bold', textColor: [8, 47, 73] },
+      3: { cellWidth: 52 },
+    },
     body: [
-      [
-        { content: 'CLIENTE:', styles: { fontStyle: 'bold' } },
-        venta.clienteNombre,
-        { content: 'DOCUMENTO / NIT:', styles: { fontStyle: 'bold' } },
-        venta.clienteDocumento,
-      ],
-      [
-        { content: 'CONTACTO:', styles: { fontStyle: 'bold' } },
-        `${telContacto}  |  ${emailContacto}`,
-        { content: 'MÉTODO DE PAGO:', styles: { fontStyle: 'bold' } },
-        venta.metodoPago,
-      ],
-      [
-        { content: 'DIRECCIÓN:', styles: { fontStyle: 'bold' } },
-        venta.clienteDireccion || config.ciudad,
-        { content: 'ESTADO:', styles: { fontStyle: 'bold' } },
-        venta.estado === 'ANULADA_TOTAL'
-          ? 'ANULADA CON NOTA CRÉDITO'
-          : venta.estado === 'ANULADA_PARCIAL'
-          ? 'CON DEVOLUCIÓN PARCIAL'
-          : 'PAGADO / ENTREGADO',
-      ],
+      ['CLIENTE:', venta.clienteNombre, 'DOCUMENTO / NIT:', venta.clienteDocumento],
+      ['TELÉFONO:', contactoMostrar, 'MEDIO DE PAGO:', venta.metodoPago],
+      ['DIRECCIÓN:', direccionMostrar, 'ESTADO:', estadoTexto],
     ],
   });
 
   const startItemsY = (doc as any).lastAutoTable.finalY + 6;
 
+  // Tabla de productos con cabeceras y celdas 100% alineadas (10 + 24 + 68 + 22 + 24 + 12 + 22 = 182mm)
   autoTable(doc, {
     startY: startItemsY,
     margin: { left: 14, right: 14 },
-    head: [['Código', 'Material Eléctrico / Descripción', 'Cant.', 'Vr. Unitario', 'IVA', 'Total']],
-    body: venta.items.map((item) => [
+    theme: 'grid',
+    head: [
+      [
+        { content: '#', styles: { halign: 'center' } },
+        { content: 'Código', styles: { halign: 'left' } },
+        { content: 'Descripción del Material', styles: { halign: 'left' } },
+        { content: 'Cant.', styles: { halign: 'center' } },
+        { content: 'Vr. Unitario', styles: { halign: 'right' } },
+        { content: 'IVA', styles: { halign: 'center' } },
+        { content: 'Subtotal', styles: { halign: 'right' } },
+      ],
+    ],
+    body: venta.items.map((item, idx) => [
+      String(idx + 1),
       item.codigo,
       item.nombre,
       `${item.cantidad} ${item.unidad}`,
@@ -218,72 +345,122 @@ export async function crearComprobantePdfCartaDoc(
       `${item.ivaPorcentaje}%`,
       formatearPesos(item.totalItem),
     ]),
-    styles: { fontSize: 8.5, cellPadding: 2.8 },
-    headStyles: { fillColor: [8, 47, 73], textColor: [255, 255, 255], fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [240, 249, 255] },
+    styles: {
+      fontSize: 8.5,
+      cellPadding: { top: 2.8, bottom: 2.8, left: 2.8, right: 2.8 },
+      textColor: [15, 23, 42],
+      lineColor: [226, 232, 240],
+      lineWidth: 0.2,
+    },
+    headStyles: {
+      fillColor: [8, 47, 73],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.5,
+      lineColor: [8, 47, 73],
+    },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
     columnStyles: {
-      2: { halign: 'center' },
-      3: { halign: 'right' },
-      4: { halign: 'center' },
-      5: { halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 10, halign: 'center', textColor: [100, 116, 139] },
+      1: { cellWidth: 24, halign: 'left', fontStyle: 'bold', textColor: [8, 47, 73] },
+      2: { cellWidth: 68, halign: 'left' },
+      3: { cellWidth: 22, halign: 'center' },
+      4: { cellWidth: 24, halign: 'right' },
+      5: { cellWidth: 12, halign: 'center', textColor: [71, 85, 105] },
+      6: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
     },
   });
 
-  const finalY = Math.min((doc as any).lastAutoTable.finalY + 8, 225);
-
-  // Recuadro de Totales
-  doc.setFillColor(240, 249, 255);
-  doc.setDrawColor(186, 230, 253);
-  doc.roundedRect(124, finalY, 72, 36, 2, 2, 'FD');
-
-  doc.setTextColor(51, 65, 85);
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Subtotal Base:', 129, finalY + 8);
-  doc.text(formatearPesos(venta.subtotalBase), 192, finalY + 8, { align: 'right' });
-
-  doc.text('IVA Incluido:', 129, finalY + 15);
-  doc.text(formatearPesos(venta.totalIva), 192, finalY + 15, { align: 'right' });
-
-  doc.setDrawColor(186, 230, 253);
-  doc.line(129, finalY + 18.5, 192, finalY + 18.5);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(8, 47, 73);
-  doc.text('TOTAL A PAGAR:', 129, finalY + 25.5);
-  doc.text(formatearPesos(venta.totalPagar), 192, finalY + 25.5, { align: 'right' });
-
-  if (venta.metodoPago === 'EFECTIVO' && venta.montoRecibido) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(71, 85, 105);
-    doc.text(
-      `Recibido: ${formatearPesos(venta.montoRecibido)}  |  Cambio: ${formatearPesos(
-        venta.cambioDevuelta || 0
-      )}`,
-      192,
-      finalY + 32.5,
-      { align: 'right' }
-    );
+  let finalY = (doc as any).lastAutoTable.finalY + 7;
+  if (finalY + 42 > 274) {
+    doc.addPage();
+    finalY = 20;
   }
 
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(8.5);
+  const boxHeight = 38;
+
+  // Recuadro izquierdo: Observaciones, garantía y firma (x=14, w=104 -> hasta x=118)
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.25);
+  doc.roundedRect(14, finalY, 104, boxHeight, 2, 2, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(8, 47, 73);
+  doc.text('OBSERVACIONES Y GARANTÍA:', 18, finalY + 6.5);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
-  doc.text(
-    venta.notas
-      ? `Observaciones: ${venta.notas}`
-      : 'Comprobante comercial de entrega de materiales eléctricos.',
-    14,
-    finalY + 10,
-    { maxWidth: 102 }
-  );
+  const textoObs = venta.notas
+    ? venta.notas
+    : 'Comprobante comercial de entrega de materiales eléctricos. Conserve este documento para cambios o garantías.';
+  const lineasObs = doc.splitTextToSize(textoObs, 96).slice(0, 3);
+  doc.text(lineasObs, 18, finalY + 12);
+
+  doc.setDrawColor(148, 163, 184);
+  doc.line(18, finalY + 30.5, 78, finalY + 30.5);
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text('Recibí Conforme (Firma / C.C.)', 18, finalY + 35);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(51, 65, 85);
+  doc.text(`Ítems: ${venta.items.length}`, 114, finalY + 35, { align: 'right' });
+
+  // Recuadro derecho: Resumen de Totales (x=122, w=74 -> hasta x=196 exacto)
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(186, 230, 253);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(122, finalY, 74, boxHeight, 2, 2, 'FD');
+
+  doc.setTextColor(51, 65, 85);
+  doc.setFontSize(8.8);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Subtotal Base:', 126, finalY + 7);
+  doc.text(formatearPesos(venta.subtotalBase), 192, finalY + 7, { align: 'right' });
+
+  doc.text('IVA Incluido:', 126, finalY + 13.5);
+  doc.text(formatearPesos(venta.totalIva), 192, finalY + 13.5, { align: 'right' });
+
+  // Franja destacada de Total a Pagar
+  doc.setFillColor(8, 47, 73);
+  doc.roundedRect(125, finalY + 17.2, 68, 10.5, 1.5, 1.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text('TOTAL A PAGAR:', 128, finalY + 24);
+  doc.setFontSize(11);
+  doc.text(formatearPesos(venta.totalPagar), 190, finalY + 24, { align: 'right' });
+
+  if (venta.metodoPago === 'EFECTIVO') {
+    const recibidoMostrar = venta.montoRecibido || venta.totalPagar;
+    const cambioMostrar = venta.cambioDevuelta || 0;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Recibido: ${formatearPesos(recibidoMostrar)}`, 126, finalY + 34);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 118, 110);
+    doc.text(`Cambio: ${formatearPesos(cambioMostrar)}`, 192, finalY + 34, { align: 'right' });
+  } else {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Pago confirmado por ${venta.metodoPago}`, 159, finalY + 34, { align: 'center' });
+  }
+
+  // Pie de página con línea divisoria limpia
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.25);
+  doc.line(14, 279, 196, 279);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
-  doc.text(config.mensajePieFactura, 105, 282, { align: 'center', maxWidth: 180 });
+  doc.text(config.mensajePieFactura, 105, 284, { align: 'center', maxWidth: 180 });
   return doc;
 }
 
@@ -292,7 +469,7 @@ export async function descargarFacturaPdfCarta(
   config: ConfiguracionEmpresa
 ): Promise<void> {
   const doc = await crearComprobantePdfCartaDoc(venta, config);
-  doc.save(`${venta.numero}_${venta.clienteNombre.replace(/\s+/g, '_')}.pdf`);
+  doc.save(`Comprobante_${venta.numero}.pdf`);
 }
 
 export async function generarFacturaPdfCartaBase64(
@@ -531,69 +708,142 @@ export async function crearCotizacionPdfDoc(
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const logoDataUrl = await obtenerLogoBase64();
 
-  doc.setFillColor(8, 47, 73);
-  doc.rect(0, 0, 210, 36, 'F');
+  const startClienteY = dibujarEncabezadoPdfCarta(doc, config, logoDataUrl, {
+    bgRgb: [8, 47, 73],
+    accentRgb: [234, 88, 12],
+    badgeTitleColor: [234, 88, 12],
+    tituloDocumento: 'COTIZACIÓN COMERCIAL',
+    numeroDocumento: cot.numero,
+    subtitulo1: `Fecha: ${cot.fecha}`,
+    subtitulo2: `Validez de oferta: ${cot.validezDias} días`,
+  });
 
-  let textStartX = 14;
-  if (logoDataUrl) {
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(12, 4, 28, 28, 3, 3, 'F');
-    doc.addImage(logoDataUrl, 'PNG', 13, 5, 26, 26);
-    textStartX = 44;
-  }
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text(config.nombreComercial.toUpperCase(), textStartX, 14, { maxWidth: 90 });
-
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`NIT: ${config.nit}-${config.digitoVerificacion} | Tel: ${config.telefono}`, textStartX, 21);
-  doc.text(`${config.direccion} - ${config.ciudad}`, textStartX, 26.5);
-
-  doc.setFillColor(234, 88, 12); // orange-600 cobre
-  doc.roundedRect(142, 6, 54, 24, 2, 2, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('COTIZACIÓN', 169, 13, { align: 'center' });
-  doc.setFontSize(13);
-  doc.text(cot.numero, 169, 20.5, { align: 'center' });
-  doc.setFontSize(7.5);
-  doc.text(`Validez: ${cot.validezDias} días`, 169, 26.5, { align: 'center' });
-
-  doc.setTextColor(15, 23, 42);
-  doc.setFontSize(9.5);
-  doc.text(`Cliente: ${cot.clienteNombre} (${cot.clienteDocumento})`, 14, 45);
-  doc.text(`Fecha de Emisión: ${cot.fecha}`, 14, 51);
+  const esConsumidorFinal =
+    cot.clienteDocumento === '222222222222' ||
+    cot.clienteNombre?.toUpperCase() === 'CONSUMIDOR FINAL';
+  const telContacto = !esConsumidorFinal && cot.clienteTelefono ? cot.clienteTelefono : config.telefono;
 
   autoTable(doc, {
-    startY: 57,
+    startY: startClienteY,
     margin: { left: 14, right: 14 },
-    head: [['Código', 'Material Eléctrico Cotizado', 'Cantidad', 'Precio Unit.', 'Subtotal']],
-    body: cot.items.map((i) => [
+    theme: 'grid',
+    styles: {
+      fontSize: 8.5,
+      cellPadding: { top: 2.5, bottom: 2.5, left: 3, right: 3 },
+      textColor: [15, 23, 42],
+      lineColor: [203, 213, 225],
+      lineWidth: 0.25,
+    },
+    columnStyles: {
+      0: { cellWidth: 28, fillColor: [248, 250, 252], fontStyle: 'bold', textColor: [8, 47, 73] },
+      1: { cellWidth: 68 },
+      2: { cellWidth: 34, fillColor: [248, 250, 252], fontStyle: 'bold', textColor: [8, 47, 73] },
+      3: { cellWidth: 52 },
+    },
+    body: [
+      ['CLIENTE:', cot.clienteNombre, 'DOCUMENTO / NIT:', cot.clienteDocumento],
+      ['TELÉFONO:', telContacto, 'VALIDEZ OFERTA:', `${cot.validezDias} días calendario`],
+    ],
+  });
+
+  const startItemsY = (doc as any).lastAutoTable.finalY + 6;
+
+  // Tabla alineada (10 + 24 + 80 + 22 + 24 + 22 = 182mm)
+  autoTable(doc, {
+    startY: startItemsY,
+    margin: { left: 14, right: 14 },
+    theme: 'grid',
+    head: [
+      [
+        { content: '#', styles: { halign: 'center' } },
+        { content: 'Código', styles: { halign: 'left' } },
+        { content: 'Descripción del Material Cotizado', styles: { halign: 'left' } },
+        { content: 'Cant.', styles: { halign: 'center' } },
+        { content: 'Vr. Unitario', styles: { halign: 'right' } },
+        { content: 'Subtotal', styles: { halign: 'right' } },
+      ],
+    ],
+    body: cot.items.map((i, idx) => [
+      String(idx + 1),
       i.codigo,
       i.nombre,
       `${i.cantidad} ${i.unidad}`,
       formatearPesos(i.precioUnitario),
       formatearPesos(i.totalItem),
     ]),
-    styles: { fontSize: 8.5, cellPadding: 2.8 },
-    headStyles: { fillColor: [2, 132, 199], textColor: [255, 255, 255] },
-    alternateRowStyles: { fillColor: [240, 249, 255] },
+    styles: {
+      fontSize: 8.5,
+      cellPadding: { top: 2.8, bottom: 2.8, left: 2.8, right: 2.8 },
+      textColor: [15, 23, 42],
+      lineColor: [226, 232, 240],
+      lineWidth: 0.2,
+    },
+    headStyles: {
+      fillColor: [2, 132, 199],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      lineColor: [2, 132, 199],
+    },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
     columnStyles: {
-      2: { halign: 'center' },
-      3: { halign: 'right' },
-      4: { halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 10, halign: 'center', textColor: [100, 116, 139] },
+      1: { cellWidth: 24, halign: 'left', fontStyle: 'bold', textColor: [8, 47, 73] },
+      2: { cellWidth: 80, halign: 'left' },
+      3: { cellWidth: 22, halign: 'center' },
+      4: { cellWidth: 24, halign: 'right' },
+      5: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
     },
   });
 
-  const finalY = (doc as any).lastAutoTable.finalY + 10;
+  let finalY = (doc as any).lastAutoTable.finalY + 7;
+  if (finalY + 34 > 274) {
+    doc.addPage();
+    finalY = 20;
+  }
+
+  // Recuadro izquierdo de condiciones
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(14, finalY, 104, 28, 2, 2, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
+  doc.setFontSize(8);
   doc.setTextColor(8, 47, 73);
-  doc.text(`TOTAL COTIZADO: ${formatearPesos(cot.totalPagar)}`, 196, finalY, { align: 'right' });
+  doc.text('CONDICIONES DE LA COTIZACIÓN:', 18, finalY + 6.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(71, 85, 105);
+  const textoCot = cot.notas
+    ? cot.notas
+    : `Precios sujetos a disponibilidad de inventario. Oferta válida por ${cot.validezDias} días.`;
+  doc.text(doc.splitTextToSize(textoCot, 96).slice(0, 3), 18, finalY + 12);
+
+  // Recuadro derecho de Total Cotizado (x=122, w=74 -> hasta x=196)
+  doc.setFillColor(255, 247, 237);
+  doc.setDrawColor(253, 186, 116);
+  doc.roundedRect(122, finalY, 74, 28, 2, 2, 'FD');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Subtotal Base:', 126, finalY + 7);
+  doc.text(formatearPesos(cot.subtotalBase), 192, finalY + 7, { align: 'right' });
+  doc.text('IVA Incluido:', 126, finalY + 13);
+  doc.text(formatearPesos(cot.totalIva), 192, finalY + 13, { align: 'right' });
+
+  doc.setFillColor(234, 88, 12);
+  doc.roundedRect(125, finalY + 16, 68, 9.5, 1.5, 1.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.2);
+  doc.setTextColor(255, 255, 255);
+  doc.text('TOTAL COTIZADO:', 128, finalY + 22.3);
+  doc.setFontSize(10.5);
+  doc.text(formatearPesos(cot.totalPagar), 190, finalY + 22.3, { align: 'right' });
+
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.25);
+  doc.line(14, 279, 196, 279);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(config.mensajePieFactura, 105, 284, { align: 'center', maxWidth: 180 });
 
   return doc;
 }
@@ -843,44 +1093,15 @@ export async function descargarNotaCreditoPdfCarta(
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const logoDataUrl = await obtenerLogoBase64();
 
-  doc.setFillColor(136, 19, 55);
-  doc.rect(0, 0, 210, 38, 'F');
-
-  let textStartX = 14;
-  if (logoDataUrl) {
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(14, 4, 30, 30, 3, 3, 'F');
-    doc.addImage(logoDataUrl, 'PNG', 15, 5, 28, 28);
-    textStartX = 48;
-  }
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text(config.nombreComercial.toUpperCase(), textStartX, 12, { maxWidth: 84 });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.text(`NIT: ${config.nit}-${config.digitoVerificacion} | ${config.regimen}`, textStartX, 18.5, {
-    maxWidth: 84,
+  const startClienteY = dibujarEncabezadoPdfCarta(doc, config, logoDataUrl, {
+    bgRgb: [136, 19, 55],
+    accentRgb: [225, 29, 72],
+    badgeTitleColor: [136, 19, 55],
+    tituloDocumento: 'NOTA CRÉDITO',
+    numeroDocumento: nota.numero,
+    subtitulo1: `Aplica a: ${nota.ventaNumero}`,
+    subtitulo2: `Fecha: ${nota.fecha}  •  ${nota.hora}`,
   });
-  doc.text(`${config.direccion} - ${config.ciudad}`, textStartX, 24, { maxWidth: 84 });
-  doc.text(`Tel: ${config.telefono} | ${config.emailEmpresa}`, textStartX, 29.5, { maxWidth: 84 });
-
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(136, 5, 60, 28, 2, 2, 'F');
-  doc.setTextColor(136, 19, 55);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('NOTA CRÉDITO', 166, 12.5, { align: 'center' });
-  doc.setTextColor(15, 23, 42);
-  doc.setFontSize(13);
-  doc.text(nota.numero, 166, 20.5, { align: 'center' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`Aplica a: ${nota.ventaNumero}`, 166, 26.5, { align: 'center' });
-  doc.text(`Fecha: ${nota.fecha} ${nota.hora}`, 166, 31, { align: 'center' });
 
   const destinoTexto =
     nota.destinoReembolso === 'EFECTIVO_CAJA'
@@ -890,73 +1111,121 @@ export async function descargarNotaCreditoPdfCarta(
       : 'Anulación de cuenta / crédito';
 
   autoTable(doc, {
-    startY: 44,
+    startY: startClienteY,
     margin: { left: 14, right: 14 },
     theme: 'grid',
-    styles: { fontSize: 8.5, cellPadding: 2.5, textColor: [30, 41, 59] },
+    styles: {
+      fontSize: 8.5,
+      cellPadding: { top: 2.5, bottom: 2.5, left: 3, right: 3 },
+      textColor: [30, 41, 59],
+      lineColor: [203, 213, 225],
+      lineWidth: 0.25,
+    },
+    columnStyles: {
+      0: { cellWidth: 34, fillColor: [255, 241, 242], fontStyle: 'bold', textColor: [136, 19, 55] },
+      1: { cellWidth: 62 },
+      2: { cellWidth: 34, fillColor: [255, 241, 242], fontStyle: 'bold', textColor: [136, 19, 55] },
+      3: { cellWidth: 52 },
+    },
     body: [
-      [
-        { content: 'CLIENTE:', styles: { fontStyle: 'bold' } },
-        nota.clienteNombre,
-        { content: 'DOCUMENTO / NIT:', styles: { fontStyle: 'bold' } },
-        nota.clienteDocumento,
-      ],
-      [
-        { content: 'MOTIVO:', styles: { fontStyle: 'bold' } },
-        { content: nota.motivoDescripcion, colSpan: 3 },
-      ],
-      [
-        { content: 'DESTINO REEMBOLSO:', styles: { fontStyle: 'bold' } },
-        destinoTexto,
-        { content: 'OBSERVACIONES:', styles: { fontStyle: 'bold' } },
-        nota.observaciones || 'Ninguna',
-      ],
+      ['CLIENTE:', nota.clienteNombre, 'DOCUMENTO / NIT:', nota.clienteDocumento],
+      ['MOTIVO:', { content: nota.motivoDescripcion, colSpan: 3 }],
+      ['REEMBOLSO:', destinoTexto, 'OBSERVACIONES:', nota.observaciones || 'Ninguna'],
     ],
   });
 
   const startItemsY = (doc as any).lastAutoTable.finalY + 6;
 
+  // Tabla alineada (10 + 24 + 78 + 24 + 22 + 24 = 182mm)
   autoTable(doc, {
     startY: startItemsY,
     margin: { left: 14, right: 14 },
-    head: [['Código', 'Material Eléctrico Devuelto', 'Cant. Devuelta', 'Vr. Unitario', 'Subtotal Devuelto']],
-    body: nota.items.map((it) => [
+    theme: 'grid',
+    head: [
+      [
+        { content: '#', styles: { halign: 'center' } },
+        { content: 'Código', styles: { halign: 'left' } },
+        { content: 'Material Eléctrico Devuelto', styles: { halign: 'left' } },
+        { content: 'Cant. Dev.', styles: { halign: 'center' } },
+        { content: 'Vr. Unitario', styles: { halign: 'right' } },
+        { content: 'Subtotal', styles: { halign: 'right' } },
+      ],
+    ],
+    body: nota.items.map((it, idx) => [
+      String(idx + 1),
       it.codigo,
       it.nombre,
       `${it.cantidadDevuelta} ${it.unidad}`,
       formatearPesos(it.precioUnitario),
       `-${formatearPesos(it.totalItem)}`,
     ]),
-    styles: { fontSize: 8.5, cellPadding: 2.8 },
-    headStyles: { fillColor: [136, 19, 55], textColor: [255, 255, 255], fontStyle: 'bold' },
+    styles: {
+      fontSize: 8.5,
+      cellPadding: { top: 2.8, bottom: 2.8, left: 2.8, right: 2.8 },
+      textColor: [15, 23, 42],
+      lineColor: [253, 205, 211],
+      lineWidth: 0.2,
+    },
+    headStyles: {
+      fillColor: [136, 19, 55],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      lineColor: [136, 19, 55],
+    },
     alternateRowStyles: { fillColor: [255, 241, 242] },
     columnStyles: {
-      2: { halign: 'center' },
-      3: { halign: 'right' },
-      4: { halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 10, halign: 'center', textColor: [100, 116, 139] },
+      1: { cellWidth: 24, halign: 'left', fontStyle: 'bold', textColor: [136, 19, 55] },
+      2: { cellWidth: 78, halign: 'left' },
+      3: { cellWidth: 24, halign: 'center' },
+      4: { cellWidth: 22, halign: 'right' },
+      5: { cellWidth: 24, halign: 'right', fontStyle: 'bold' },
     },
   });
 
-  const finalY = Math.min((doc as any).lastAutoTable.finalY + 8, 225);
+  let finalY = (doc as any).lastAutoTable.finalY + 7;
+  if (finalY + 34 > 274) {
+    doc.addPage();
+    finalY = 20;
+  }
+
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(14, finalY, 104, 28, 2, 2, 'FD');
+  doc.setDrawColor(148, 163, 184);
+  doc.line(18, finalY + 19, 88, finalY + 19);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Firma del Cliente (Recibí Conforme)  /  C.C. o NIT', 18, finalY + 24);
 
   doc.setFillColor(255, 241, 242);
   doc.setDrawColor(251, 113, 133);
-  doc.roundedRect(124, finalY, 72, 24, 2, 2, 'FD');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(159, 18, 57);
-  doc.text('TOTAL DEVUELTO:', 129, finalY + 14);
-  doc.text(`-${formatearPesos(nota.totalNota)}`, 192, finalY + 14, { align: 'right' });
-
+  doc.roundedRect(122, finalY, 74, 28, 2, 2, 'FD');
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('Firma del Cliente (Recibí Conforme): _________________________________', 14, finalY + 12);
-  doc.text('C.C. / NIT: __________________________', 14, finalY + 20);
+  doc.text('Subtotal Base:', 126, finalY + 7);
+  doc.text(formatearPesos(nota.subtotalBase), 192, finalY + 7, { align: 'right' });
+  doc.text('IVA Devuelto:', 126, finalY + 13);
+  doc.text(formatearPesos(nota.totalIva), 192, finalY + 13, { align: 'right' });
 
+  doc.setFillColor(136, 19, 55);
+  doc.roundedRect(125, finalY + 16, 68, 9.5, 1.5, 1.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.2);
+  doc.setTextColor(255, 255, 255);
+  doc.text('TOTAL DEVUELTO:', 128, finalY + 22.3);
+  doc.setFontSize(10.5);
+  doc.text(`-${formatearPesos(nota.totalNota)}`, 190, finalY + 22.3, { align: 'right' });
+
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.25);
+  doc.line(14, 279, 196, 279);
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
-  doc.text(config.mensajePieFactura, 105, 282, { align: 'center', maxWidth: 180 });
+  doc.text(config.mensajePieFactura, 105, 284, { align: 'center', maxWidth: 180 });
 
-  doc.save(`${nota.numero}_${nota.ventaNumero}_${nota.clienteNombre.replace(/\s+/g, '_')}.pdf`);
+  doc.save(`NotaCredito_${nota.numero}.pdf`);
 }

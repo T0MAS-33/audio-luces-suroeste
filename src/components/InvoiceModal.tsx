@@ -365,11 +365,15 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               </div>
               <div>
                 <span className="font-bold text-slate-600">Teléfono:</span>{' '}
-                <span className="text-slate-900">{venta.clienteTelefono || config.telefono}</span>
+                <span className="text-slate-900">
+                  {venta.clienteTipoDoc === 'CONSUMIDOR_FINAL' || !venta.clienteTelefono
+                    ? config.telefono
+                    : venta.clienteTelefono}
+                </span>
               </div>
               <div>
-                <span className="font-bold text-slate-600">Email:</span>{' '}
-                <span className="text-slate-900">{venta.clienteEmail || config.emailEmpresa}</span>
+                <span className="font-bold text-slate-600">Medio de Pago:</span>{' '}
+                <span className="text-slate-900 font-semibold">{venta.metodoPago}</span>
               </div>
             </div>
 
