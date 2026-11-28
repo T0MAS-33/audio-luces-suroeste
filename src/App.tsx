@@ -807,9 +807,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Barra Superior Azul Tablero Industrial */}
+      {/* Barra Superior Azul Tablero Industrial (2 filas fijas idénticas en Admin y Cajero) */}
       <header className="bg-sky-950 text-white shadow-lg sticky top-0 z-40 border-b-2 border-orange-500">
-        <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <img
               src="/logo-electro.svg"
@@ -827,7 +827,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="w-full flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-sky-900/80">
             <nav className="flex flex-wrap items-center gap-1.5">
               <button
                 onClick={() => setPestana('FACTURAR')}
