@@ -1648,25 +1648,22 @@ function createApp() {
     await writeDb(db);
     res.json({ config: sanitizeConfigForUser(db.config, req.user?.rol) });
   });
-  app2.post("/api/demo/reset", requireAdmin, async (req, res) => {
-    const restaurarCatalogo = req.body && req.body.restaurarCatalogo === true;
-    const clean = await resetDemoDb(restaurarCatalogo);
-    res.json({
-      ok: true,
-      mensaje: restaurarCatalogo ? "Cat\xE1logo de demostraci\xF3n cargado con \xE9xito: 32 referencias el\xE9ctricas y stock inicial." : "Base de datos limpiada completamente: 0 productos en inventario y 0 transacciones.",
-      productos: clean.productos,
-      clientes: clean.clientes,
-      ventas: clean.ventas,
-      cotizaciones: clean.cotizaciones,
-      kardex: clean.kardex,
-      cajasDiarias: clean.cajasDiarias,
-      notasCredito: clean.notasCredito,
-      config: sanitizeConfigForUser(clean.config, req.user?.rol)
-    });
-  });
-  app2.post("/api/demo/wipe", requireAdmin, async (req, res) => {
+  const handleWipeDatabaseWithPassword = async (req, res) => {
+    const { password } = req.body || {};
+    if (!password || typeof password !== "string") {
+      return res.status(400).json({
+        error: "Debes ingresar tu contrase\xF1a de administrador para vaciar la base de datos."
+      });
+    }
+    const db = await readDb();
+    const adminUser = db.usuarios.find((u) => u.id === req.user?.id && u.activo);
+    if (!adminUser || !verifyPassword(password, adminUser.passwordHash, adminUser.salt)) {
+      return res.status(403).json({
+        error: "Contrase\xF1a de administrador incorrecta. No se vaci\xF3 la base de datos."
+      });
+    }
     const clean = await resetDemoDb(false);
-    res.json({
+    return res.json({
       ok: true,
       mensaje: "Base de datos limpiada completamente: 0 productos en inventario y 0 transacciones.",
       productos: clean.productos,
@@ -1678,7 +1675,9 @@ function createApp() {
       notasCredito: clean.notasCredito,
       config: sanitizeConfigForUser(clean.config, req.user?.rol)
     });
-  });
+  };
+  app2.post("/api/demo/reset", requireAdmin, handleWipeDatabaseWithPassword);
+  app2.post("/api/demo/wipe", requireAdmin, handleWipeDatabaseWithPassword);
   return app2;
 }
 async function startServer() {

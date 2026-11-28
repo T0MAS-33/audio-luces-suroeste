@@ -1025,30 +1025,28 @@ export function createApp() {
     res.json({ config: sanitizeConfigForUser(db.config, req.user?.rol) });
   });
 
-  // 14. Reiniciar o Vaciar Base de Datos (Exclusivo ADMIN)
-  app.post('/api/demo/reset', requireAdmin, async (req: AuthenticatedRequest, res) => {
-    const restaurarCatalogo = req.body && req.body.restaurarCatalogo === true;
-    const clean = await resetDemoDb(restaurarCatalogo);
-    res.json({
-      ok: true,
-      mensaje: restaurarCatalogo
-        ? 'Catálogo de demostración cargado con éxito: 32 referencias eléctricas y stock inicial.'
-        : 'Base de datos limpiada completamente: 0 productos en inventario y 0 transacciones.',
-      productos: clean.productos,
-      clientes: clean.clientes,
-      ventas: clean.ventas,
-      cotizaciones: clean.cotizaciones,
-      kardex: clean.kardex,
-      cajasDiarias: clean.cajasDiarias,
-      notasCredito: clean.notasCredito,
-      config: sanitizeConfigForUser(clean.config, req.user?.rol),
-    });
-  });
+  // 14. Vaciar completamente la base de datos exigiendo contraseña del ADMIN (0 productos, 0 ventas)
+  const handleWipeDatabaseWithPassword = async (
+    req: AuthenticatedRequest,
+    res: express.Response
+  ) => {
+    const { password } = req.body || {};
+    if (!password || typeof password !== 'string') {
+      return res.status(400).json({
+        error: 'Debes ingresar tu contraseña de administrador para vaciar la base de datos.',
+      });
+    }
 
-  // 15. Vaciar completamente la base de datos (0 productos, 0 ventas)
-  app.post('/api/demo/wipe', requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const db = await readDb();
+    const adminUser = db.usuarios.find((u) => u.id === req.user?.id && u.activo);
+    if (!adminUser || !verifyPassword(password, adminUser.passwordHash, adminUser.salt)) {
+      return res.status(403).json({
+        error: 'Contraseña de administrador incorrecta. No se vació la base de datos.',
+      });
+    }
+
     const clean = await resetDemoDb(false);
-    res.json({
+    return res.json({
       ok: true,
       mensaje: 'Base de datos limpiada completamente: 0 productos en inventario y 0 transacciones.',
       productos: clean.productos,
@@ -1060,7 +1058,10 @@ export function createApp() {
       notasCredito: clean.notasCredito,
       config: sanitizeConfigForUser(clean.config, req.user?.rol),
     });
-  });
+  };
+
+  app.post('/api/demo/reset', requireAdmin, handleWipeDatabaseWithPassword);
+  app.post('/api/demo/wipe', requireAdmin, handleWipeDatabaseWithPassword);
 
   return app;
 }

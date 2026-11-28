@@ -8,9 +8,11 @@ import {
   Download,
   Edit3,
   Eye,
+  EyeOff,
   FileText,
   History,
   KeyRound,
+  Lock,
   LogOut,
   MessageCircle,
   Moon,
@@ -26,6 +28,7 @@ import {
   Trash2,
   UserPlus,
   Wallet,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -135,7 +138,11 @@ export default function App() {
   });
   const [modalClienteAbierto, setModalClienteAbierto] = useState(false);
   const [modalCambiarClaveAbierto, setModalCambiarClaveAbierto] = useState(false);
-  const [confirmandoResetDemo, setConfirmandoResetDemo] = useState(false);
+  const [modalLimpiarDbAbierto, setModalLimpiarDbAbierto] = useState(false);
+  const [claveLimpiezaDb, setClaveLimpiezaDb] = useState('');
+  const [verClaveLimpieza, setVerClaveLimpieza] = useState(false);
+  const [errorLimpiezaDb, setErrorLimpiezaDb] = useState<string | null>(null);
+  const [vaciandoDb, setVaciandoDb] = useState(false);
   const [avisoSistema, setAvisoSistema] = useState<string | null>(null);
   const [modoNoche, setModoNoche] = useState<boolean>(() => {
     try {
@@ -240,13 +247,18 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && modalEntradaStock) {
-        setModalEntradaStock(null);
+      if (e.key === 'Escape') {
+        if (modalEntradaStock) setModalEntradaStock(null);
+        if (modalLimpiarDbAbierto) {
+          setModalLimpiarDbAbierto(false);
+          setClaveLimpiezaDb('');
+          setErrorLimpiezaDb(null);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modalEntradaStock]);
+  }, [modalEntradaStock, modalLimpiarDbAbierto]);
 
   const categoriasDisponibles = useMemo(() => {
     const cats = new Set<string>();
@@ -728,54 +740,50 @@ export default function App() {
     }
   };
 
-  const handleVaciarBaseDatos = async () => {
-    if (!confirmandoResetDemo) {
-      setConfirmandoResetDemo(true);
-      return;
-    }
-    const res = await authFetch('/api/demo/reset', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ restaurarCatalogo: false }),
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      setProductos(data.productos);
-      setClientes(data.clientes);
-      setVentas(data.ventas);
-      setCotizaciones(data.cotizaciones);
-      setKardex(data.kardex);
-      setCajasDiarias(data.cajasDiarias);
-      setNotasCredito(data.notasCredito);
-      setConfig(data.config);
-      setCarrito([]);
-      setConfirmandoResetDemo(false);
-      mostrarAviso(data.mensaje || 'Base de datos limpiada: 0 productos en inventario y 0 transacciones.');
-    } else {
-      mostrarAviso(data.error || 'Error vaciando la base de datos.');
-      setConfirmandoResetDemo(false);
-    }
+  const abrirModalLimpiarBaseDatos = () => {
+    setClaveLimpiezaDb('');
+    setVerClaveLimpieza(false);
+    setErrorLimpiezaDb(null);
+    setModalLimpiarDbAbierto(true);
   };
 
-  const handleCargarCatalogoDemo = async () => {
-    const res = await authFetch('/api/demo/reset', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ restaurarCatalogo: true }),
-    });
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      setProductos(data.productos);
-      setClientes(data.clientes);
-      setVentas(data.ventas);
-      setCotizaciones(data.cotizaciones);
-      setKardex(data.kardex);
-      setCajasDiarias(data.cajasDiarias);
-      setNotasCredito(data.notasCredito);
-      setConfig(data.config);
-      mostrarAviso(data.mensaje || 'Catálogo demo cargado (32 referencias eléctricas).');
-    } else {
-      mostrarAviso(data.error || 'Error cargando catálogo demo.');
+  const handleConfirmarVaciarBaseDatos = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!claveLimpiezaDb.trim()) {
+      setErrorLimpiezaDb('Ingresa tu contraseña de administrador para confirmar.');
+      return;
+    }
+    setVaciandoDb(true);
+    setErrorLimpiezaDb(null);
+    try {
+      const res = await authFetch('/api/demo/wipe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: claveLimpiezaDb }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setProductos(data.productos);
+        setClientes(data.clientes);
+        setVentas(data.ventas);
+        setCotizaciones(data.cotizaciones);
+        setKardex(data.kardex);
+        setCajasDiarias(data.cajasDiarias);
+        setNotasCredito(data.notasCredito);
+        setConfig(data.config);
+        setCarrito([]);
+        setModalLimpiarDbAbierto(false);
+        setClaveLimpiezaDb('');
+        mostrarAviso(
+          data.mensaje || 'Base de datos limpiada: 0 productos en inventario y 0 transacciones.'
+        );
+      } else {
+        setErrorLimpiezaDb(data.error || 'Contraseña incorrecta. No se vació la base de datos.');
+      }
+    } catch {
+      setErrorLimpiezaDb('Error de conexión con el servidor.');
+    } finally {
+      setVaciandoDb(false);
     }
   };
 
@@ -2242,67 +2250,27 @@ export default function App() {
               </div>
             </form>
 
-            {/* Tarjetas de Gestión y Limpieza de Base de Datos */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Tarjeta 1: Limpieza Total a Cero */}
-              <div className="bg-white rounded-2xl p-6 shadow-xs border border-rose-200 flex flex-col justify-between gap-4">
-                <div className="space-y-1">
-                  <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                    <Trash2 className="w-4 h-4 text-rose-600" />
-                    Limpiar Base de Datos Completa
-                  </h3>
-                  <p className="text-xs text-slate-600">
-                    Deja el sistema completamente en blanco: <strong>0 productos en inventario</strong>, 0 ventas, 0 cotizaciones, 0 notas crédito y 0 movimientos. Ideal para iniciar desde cero con las referencias reales del almacén.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 pt-2 border-t border-rose-100">
-                  {confirmandoResetDemo && (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmandoResetDemo(false)}
-                      className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-                    >
-                      Cancelar
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleVaciarBaseDatos}
-                    className={`px-4 py-2.5 rounded-xl text-white text-xs font-extrabold shadow-sm cursor-pointer transition ${
-                      confirmandoResetDemo
-                        ? 'bg-rose-700 hover:bg-rose-800 ring-2 ring-rose-400'
-                        : 'bg-rose-600 hover:bg-rose-700'
-                    }`}
-                  >
-                    {confirmandoResetDemo
-                      ? '⚠️ Confirmar: Vaciar Todo a 0'
-                      : 'Vaciar Inventario y Base de Datos'}
-                  </button>
-                </div>
+            {/* Tarjeta Única: Limpiar Base de Datos Completa (Protegida con Contraseña) */}
+            <div className="bg-white rounded-2xl p-6 shadow-xs border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <Trash2 className="w-4 h-4 text-rose-600" />
+                  Limpiar Base de Datos Completa
+                </h3>
+                <p className="text-xs text-slate-600 max-w-2xl">
+                  Deja el sistema completamente en blanco: <strong>0 productos en inventario</strong>, 0 ventas, 0 cotizaciones, 0 notas crédito y 0 movimientos. Exige confirmación con tu contraseña de Administrador.
+                </p>
               </div>
 
-              {/* Tarjeta 2: Cargar Catálogo Demo de Muestra */}
-              <div className="bg-white rounded-2xl p-6 shadow-xs border border-orange-200 flex flex-col justify-between gap-4">
-                <div className="space-y-1">
-                  <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                    <RefreshCw className="w-4 h-4 text-orange-600" />
-                    Cargar Catálogo Demo (32 Materiales)
-                  </h3>
-                  <p className="text-xs text-slate-600">
-                    Carga el catálogo de muestra con 32 referencias eléctricas (cables por metro, breakers, iluminación LED, tubería conduit y aparatos) con stock inicial para presentaciones de venta.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 pt-2 border-t border-orange-100">
-                  <button
-                    type="button"
-                    onClick={handleCargarCatalogoDemo}
-                    className="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-extrabold shadow-sm cursor-pointer transition"
-                  >
-                    Cargar Catálogo de Muestra (32 Ítems)
-                  </button>
-                </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={abrirModalLimpiarBaseDatos}
+                  className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm cursor-pointer transition flex items-center gap-1.5"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Vaciar Inventario y Base de Datos
+                </button>
               </div>
             </div>
           </div>
@@ -2458,6 +2426,123 @@ export default function App() {
                   className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold cursor-pointer"
                 >
                   Registrar Entrada
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Confirmación con Contraseña para Limpiar Base de Datos */}
+      {modalLimpiarDbAbierto && (
+        <div
+          onClick={() => {
+            if (!vaciandoDb) {
+              setModalLimpiarDbAbierto(false);
+              setClaveLimpiezaDb('');
+              setErrorLimpiezaDb(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-sky-950/70 backdrop-blur-xs p-4 cursor-pointer"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-rose-200 overflow-hidden cursor-default"
+          >
+            <div className="bg-rose-900 text-white px-6 py-4 flex items-center justify-between border-b-2 border-rose-500">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-white/15 text-rose-200 flex items-center justify-center">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base">Confirmar Limpieza Total</h3>
+                  <p className="text-xs text-rose-200">Autorización de Administrador requerida</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setModalLimpiarDbAbierto(false);
+                  setClaveLimpiezaDb('');
+                  setErrorLimpiezaDb(null);
+                }}
+                className="p-1.5 rounded-xl hover:bg-white/15 text-rose-200 hover:text-white transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmarVaciarBaseDatos} className="p-6 space-y-4">
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
+                <p className="font-extrabold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                  Atención: Esta acción borrará todos los registros
+                </p>
+                <p>
+                  Se eliminarán todos los productos del inventario, ventas, cotizaciones, notas crédito y cierres de caja (se conservarán únicamente los usuarios y datos del almacén).
+                </p>
+              </div>
+
+              {errorLimpiezaDb && (
+                <div className="p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-xs font-bold">
+                  {errorLimpiezaDb}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Ingresa tu contraseña de Administrador ({usuarioActual.username}) *
+                </label>
+                <div className="relative">
+                  <input
+                    type={verClaveLimpieza ? 'text' : 'password'}
+                    name="confirm_wipe_admin_pwd"
+                    autoComplete="new-password"
+                    autoFocus
+                    required
+                    value={claveLimpiezaDb}
+                    onChange={(e) => {
+                      setClaveLimpiezaDb(e.target.value);
+                      if (errorLimpiezaDb) setErrorLimpiezaDb(null);
+                    }}
+                    placeholder="Contraseña de administrador"
+                    className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setVerClaveLimpieza((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    tabIndex={-1}
+                  >
+                    {verClaveLimpieza ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={vaciandoDb}
+                  onClick={() => {
+                    setModalLimpiarDbAbierto(false);
+                    setClaveLimpiezaDb('');
+                    setErrorLimpiezaDb(null);
+                  }}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={vaciandoDb}
+                  className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-extrabold shadow-sm cursor-pointer flex items-center gap-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {vaciandoDb ? 'Vaciando...' : 'Vaciar Base de Datos'}
                 </button>
               </div>
             </form>
