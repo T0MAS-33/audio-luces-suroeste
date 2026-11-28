@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lock, User, Eye, EyeOff, AlertTriangle, Zap, ShieldCheck } from 'lucide-react';
 import { Usuario } from '../types';
 
@@ -15,6 +15,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [errorMensaje, setErrorMensaje] = useState<string | null>(null);
+  const [nombreAlmacen, setNombreAlmacen] = useState('ElectroVolt Materiales Eléctricos');
+
+  useEffect(() => {
+    fetch('/api/public-brand')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.nombreComercial) {
+          setNombreAlmacen(d.nombreComercial);
+          document.title = `${d.nombreComercial} — POS e Inventario`;
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const iniciarSesionConDatos = async (userVal: string, passVal: string) => {
     setErrorMensaje(null);
@@ -68,7 +81,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           </div>
 
           <h1 className="text-xl font-extrabold tracking-tight text-white">
-            ElectroVolt Materiales Eléctricos
+            {nombreAlmacen}
           </h1>
           <p className="text-xs text-sky-300 font-semibold mt-1">
             Punto de venta, metraje de cable, inventario y caja diaria

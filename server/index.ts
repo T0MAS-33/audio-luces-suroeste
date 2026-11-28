@@ -81,6 +81,16 @@ export function createApp() {
     });
   });
 
+  // Marca pública para pantalla de inicio de sesión
+  app.get('/api/public-brand', async (_req, res) => {
+    const db = await readDb();
+    res.json({
+      nombreComercial: db.config.nombreComercial,
+      regimen: db.config.regimen,
+      ciudad: db.config.ciudad,
+    });
+  });
+
   // Inicio de sesión
   app.post('/api/auth/login', loginRateLimiterMiddleware, async (req, res) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';

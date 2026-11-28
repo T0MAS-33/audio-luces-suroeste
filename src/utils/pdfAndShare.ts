@@ -7,13 +7,11 @@ export function formatearPesos(valor: number): string {
 }
 
 let cachedLogoColorPng: string | null = null;
+let cachedLogoTirillaKey = '';
 let cachedLogoTirillaPng: string | null = null;
 
-async function rasterizarSvgAPngBase64(urlSvg: string, size = 400): Promise<string | null> {
+async function rasterizarSvgTextoAPngBase64(svgText: string, size = 400): Promise<string | null> {
   try {
-    const res = await fetch(urlSvg);
-    if (!res.ok) return null;
-    const svgText = await res.text();
     const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
 
@@ -53,13 +51,50 @@ async function rasterizarSvgAPngBase64(urlSvg: string, size = 400): Promise<stri
 
 export async function obtenerLogoBase64(): Promise<string | null> {
   if (cachedLogoColorPng) return cachedLogoColorPng;
-  cachedLogoColorPng = await rasterizarSvgAPngBase64('/logo-electro.svg', 400);
-  return cachedLogoColorPng;
+  try {
+    const res = await fetch('/logo-electro.svg');
+    if (!res.ok) return null;
+    const svgText = await res.text();
+    cachedLogoColorPng = await rasterizarSvgTextoAPngBase64(svgText, 400);
+    return cachedLogoColorPng;
+  } catch {
+    return null;
+  }
 }
 
-export async function obtenerLogoTirillaBase64(): Promise<string | null> {
-  if (cachedLogoTirillaPng) return cachedLogoTirillaPng;
-  cachedLogoTirillaPng = await rasterizarSvgAPngBase64('/logo-tirilla.svg', 440);
+export async function obtenerLogoTirillaBase64(
+  config?: ConfiguracionEmpresa
+): Promise<string | null> {
+  const nombreRaw = (config?.nombreComercial || 'ELECTROVOLT').toUpperCase().trim();
+  const telRaw = (config?.telefono || '300 555 0199').trim();
+  const key = `${nombreRaw}|${telRaw}`;
+  if (cachedLogoTirillaPng && cachedLogoTirillaKey === key) {
+    return cachedLogoTirillaPng;
+  }
+
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const palabras = nombreRaw.split(/\s+/);
+  const linea1 = palabras.slice(0, 2).join(' ').slice(0, 18);
+  const linea2 = palabras.slice(2).join(' ').slice(0, 24) || 'MATERIALES ELECTRICOS';
+  const fontSizeL1 = linea1.length > 13 ? 19 : 24;
+
+  const svgDinamico = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <rect width="320" height="320" fill="#ffffff" />
+  <circle cx="160" cy="160" r="148" fill="#ffffff" stroke="#000000" stroke-width="8" />
+  <circle cx="160" cy="160" r="134" fill="none" stroke="#000000" stroke-width="2.5" stroke-dasharray="10 6" />
+  <polygon points="174,40 118,112 156,112 142,162 202,92 164,92" fill="#000000" />
+  <rect x="24" y="156" width="272" height="64" rx="8" fill="#000000" />
+  <rect x="30" y="162" width="260" height="52" rx="5" fill="none" stroke="#ffffff" stroke-width="2.5" />
+  <text x="160" y="186" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="${fontSizeL1}" letter-spacing="1" fill="#ffffff">${esc(linea1)}</text>
+  <text x="160" y="206" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="12.5" letter-spacing="1.2" fill="#ffffff">${esc(linea2)}</text>
+  <text x="160" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="23" letter-spacing="1" fill="#000000">${esc(telRaw)}</text>
+  <text x="160" y="278" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="11.5" fill="#000000">ILUMINACION • CABLES • TABLEROS</text>
+</svg>`;
+
+  cachedLogoTirillaPng = await rasterizarSvgTextoAPngBase64(svgDinamico, 440);
+  cachedLogoTirillaKey = key;
   return cachedLogoTirillaPng || obtenerLogoBase64();
 }
 
@@ -276,7 +311,7 @@ export async function imprimirTirillaPosDirecto(
   venta: Venta,
   config: ConfiguracionEmpresa
 ): Promise<void> {
-  const logoDataUrl = await obtenerLogoTirillaBase64();
+  const logoDataUrl = await obtenerLogoTirillaBase64(config);
 
   const escapeHtml = (s: string) =>
     String(s || '')
@@ -587,7 +622,7 @@ export async function imprimirNotaCreditoPosDirecto(
   nota: NotaCredito,
   config: ConfiguracionEmpresa
 ): Promise<void> {
-  const logoDataUrl = await obtenerLogoTirillaBase64();
+  const logoDataUrl = await obtenerLogoTirillaBase64(config);
 
   const escapeHtml = (s: string) =>
     String(s || '')

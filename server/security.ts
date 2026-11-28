@@ -296,8 +296,10 @@ export function authRequiredMiddleware(
   if (
     fullPath === '/api/auth/login' ||
     fullPath === '/api/health' ||
+    fullPath === '/api/public-brand' ||
     req.originalUrl.startsWith('/api/auth/login') ||
-    req.originalUrl.startsWith('/api/health')
+    req.originalUrl.startsWith('/api/health') ||
+    req.originalUrl.startsWith('/api/public-brand')
   ) {
     return next();
   }

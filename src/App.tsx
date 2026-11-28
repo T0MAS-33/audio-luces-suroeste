@@ -690,14 +690,18 @@ export default function App() {
   const handleGuardarConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!config) return;
+    const correoLimpio =
+      config.smtpEmail && config.smtpEmail.includes('@') ? config.smtpEmail.trim() : '';
+    const payload = { ...config, smtpEmail: correoLimpio };
     const res = await authFetch('/api/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(config),
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (res.ok && data.config) {
       setConfig(data.config);
+      document.title = `${data.config.nombreComercial} — POS e Inventario`;
       mostrarAviso('Datos del almacén actualizados correctamente.');
     } else {
       mostrarAviso(data.error || 'No tienes permisos para modificar la configuración.');
@@ -2086,7 +2090,9 @@ export default function App() {
                     Correo Gmail Remitente (Opcional)
                   </label>
                   <input
-                    type="email"
+                    type="text"
+                    name="smtp_sender_custom"
+                    autoComplete="off"
                     value={config.smtpEmail || ''}
                     onChange={(e) => setConfig({ ...config, smtpEmail: e.target.value })}
                     placeholder="almacen@gmail.com"
@@ -2100,6 +2106,8 @@ export default function App() {
                   </label>
                   <input
                     type="password"
+                    name="smtp_app_key_custom"
+                    autoComplete="new-password"
                     value={config.smtpPasswordApp || ''}
                     onChange={(e) => setConfig({ ...config, smtpPasswordApp: e.target.value })}
                     placeholder="xxxx xxxx xxxx xxxx"

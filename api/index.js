@@ -196,7 +196,7 @@ function apiRateLimiterMiddleware(req, res, next) {
 }
 function authRequiredMiddleware(req, res, next) {
   const fullPath = (req.baseUrl || "") + (req.path || "");
-  if (fullPath === "/api/auth/login" || fullPath === "/api/health" || req.originalUrl.startsWith("/api/auth/login") || req.originalUrl.startsWith("/api/health")) {
+  if (fullPath === "/api/auth/login" || fullPath === "/api/health" || fullPath === "/api/public-brand" || req.originalUrl.startsWith("/api/auth/login") || req.originalUrl.startsWith("/api/health") || req.originalUrl.startsWith("/api/public-brand")) {
     return next();
   }
   const authHeader = req.headers.authorization;
@@ -914,6 +914,14 @@ function createApp() {
       app: "electrovolt-pos-demo",
       storage: isSupabaseEnabled() ? "SUPABASE_DEMO_ISOLATED" : "LOCAL_DEMO",
       entorno: process.env.VERCEL ? "VERCEL" : "LOCAL"
+    });
+  });
+  app2.get("/api/public-brand", async (_req, res) => {
+    const db = await readDb();
+    res.json({
+      nombreComercial: db.config.nombreComercial,
+      regimen: db.config.regimen,
+      ciudad: db.config.ciudad
     });
   });
   app2.post("/api/auth/login", loginRateLimiterMiddleware, async (req, res) => {
