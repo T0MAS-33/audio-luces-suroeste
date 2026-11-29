@@ -72,11 +72,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-sky-200/60 overflow-hidden">
         {/* Cabecera Azul Tablero Eléctrico */}
         <div className="bg-sky-950 px-6 py-7 text-center text-white border-b-4 border-orange-500">
-          <div className="w-20 h-20 mx-auto rounded-2xl bg-white p-1.5 shadow-lg border-2 border-sky-400 flex items-center justify-center mb-3">
+          <div className="w-28 h-28 mx-auto rounded-2xl bg-[#191e26] shadow-xl border-2 border-sky-400/80 overflow-hidden flex items-center justify-center mb-3.5">
             <img
-              src="/logo-electro.svg"
-              alt="Logo ElectroVolt"
-              className="w-full h-full object-contain"
+              src="/logo-andes.png"
+              alt={nombreAlmacen}
+              className="w-full h-full object-cover"
             />
           </div>
 

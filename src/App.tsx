@@ -803,11 +803,11 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center bg-sky-950 text-white">
         <div className="text-center space-y-3">
           <img
-            src="/logo-electro.svg"
-            alt="ElectroVolt"
-            className="w-20 h-20 rounded-2xl object-contain bg-white p-1.5 mx-auto shadow-lg"
+            src="/logo-andes.png"
+            alt="Logo Almacén"
+            className="w-24 h-24 rounded-2xl object-cover bg-[#191e26] mx-auto shadow-xl border-2 border-sky-400/80"
           />
-          <p className="text-base font-bold">Cargando ElectroVolt POS...</p>
+          <p className="text-base font-bold">Cargando Sistema POS...</p>
         </div>
       </div>
     );
@@ -818,11 +818,11 @@ export default function App() {
       {/* Barra Superior Azul Tablero Industrial (2 filas fijas idénticas en Admin y Cajero) */}
       <header className="bg-sky-950 text-white shadow-lg sticky top-0 z-40 border-b-2 border-orange-500">
         <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-col gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3.5">
             <img
-              src="/logo-electro.svg"
+              src="/logo-andes.png"
               alt={config.nombreComercial}
-              className="w-12 h-12 rounded-xl object-contain bg-white p-1 shadow-md border border-sky-400 shrink-0"
+              className="w-14 h-14 rounded-xl object-cover bg-[#191e26] shadow-md border border-sky-400/80 shrink-0"
             />
             <div>
               <h1 className="font-extrabold text-base sm:text-lg tracking-tight text-white">
@@ -2106,14 +2106,18 @@ export default function App() {
               onSubmit={handleGuardarConfig}
               className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200 space-y-5"
             >
-              <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3">
-                <Building2 className="w-5 h-5 text-sky-600" />
+              <div className="flex items-center gap-3.5 border-b border-slate-200 pb-3.5">
+                <img
+                  src="/logo-andes.png"
+                  alt={config.nombreComercial}
+                  className="w-14 h-14 rounded-xl object-cover bg-[#191e26] border border-sky-300 shadow-xs shrink-0"
+                />
                 <div>
                   <h2 className="text-lg font-extrabold text-sky-950">
                     Datos del Almacén Eléctrico (Personalizable para el Cliente)
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Estos datos aparecen en el cabezote, tirillas POS 72mm, PDFs Carta y mensajes de WhatsApp
+                    Estos datos y el logo institucional aparecen en el cabezote, tirillas POS 72mm, PDFs Carta y mensajes de WhatsApp
                   </p>
                 </div>
               </div>

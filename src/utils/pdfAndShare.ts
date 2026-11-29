@@ -7,94 +7,47 @@ export function formatearPesos(valor: number): string {
 }
 
 let cachedLogoColorPng: string | null = null;
-let cachedLogoTirillaKey = '';
 let cachedLogoTirillaPng: string | null = null;
 
-async function rasterizarSvgTextoAPngBase64(svgText: string, size = 400): Promise<string | null> {
-  try {
-    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-    const blobUrl = URL.createObjectURL(blob);
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
-    return await new Promise<string | null>((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            URL.revokeObjectURL(blobUrl);
-            resolve(null);
-            return;
-          }
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, size, size);
-          ctx.drawImage(img, 0, 0, size, size);
-          URL.revokeObjectURL(blobUrl);
-          resolve(canvas.toDataURL('image/png'));
-        } catch {
-          URL.revokeObjectURL(blobUrl);
-          resolve(null);
-        }
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(blobUrl);
-        resolve(null);
-      };
-      img.src = blobUrl;
-    });
+async function cargarPngPublicoDataUrl(rutaPublica: string): Promise<string | null> {
+  try {
+    const res = await fetch(rutaPublica);
+    if (!res.ok) return null;
+    const buf = await res.arrayBuffer();
+    const base64 = bytesToBase64(new Uint8Array(buf));
+    return `data:image/png;base64,${base64}`;
   } catch {
     return null;
+  }
+}
+
+export function preCargarLogosBase64(colorDataUrl: string, tirillaDataUrl?: string): void {
+  cachedLogoColorPng = colorDataUrl;
+  if (tirillaDataUrl) {
+    cachedLogoTirillaPng = tirillaDataUrl;
   }
 }
 
 export async function obtenerLogoBase64(): Promise<string | null> {
   if (cachedLogoColorPng) return cachedLogoColorPng;
-  try {
-    const res = await fetch('/logo-electro.svg');
-    if (!res.ok) return null;
-    const svgText = await res.text();
-    cachedLogoColorPng = await rasterizarSvgTextoAPngBase64(svgText, 400);
-    return cachedLogoColorPng;
-  } catch {
-    return null;
-  }
+  cachedLogoColorPng = await cargarPngPublicoDataUrl('/logo-andes.png');
+  return cachedLogoColorPng;
 }
 
 export async function obtenerLogoTirillaBase64(
-  config?: ConfiguracionEmpresa
+  _config?: ConfiguracionEmpresa
 ): Promise<string | null> {
-  const nombreRaw = (config?.nombreComercial || 'ELECTROVOLT').toUpperCase().trim();
-  const telRaw = (config?.telefono || '300 555 0199').trim();
-  const key = `${nombreRaw}|${telRaw}`;
-  if (cachedLogoTirillaPng && cachedLogoTirillaKey === key) {
-    return cachedLogoTirillaPng;
-  }
-
-  const esc = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-  const palabras = nombreRaw.split(/\s+/);
-  const linea1 = palabras.slice(0, 2).join(' ').slice(0, 18);
-  const linea2 = palabras.slice(2).join(' ').slice(0, 24) || 'MATERIALES ELECTRICOS';
-  const fontSizeL1 = linea1.length > 13 ? 19 : 24;
-
-  const svgDinamico = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
-  <rect width="320" height="320" fill="#ffffff" />
-  <circle cx="160" cy="160" r="148" fill="#ffffff" stroke="#000000" stroke-width="8" />
-  <circle cx="160" cy="160" r="134" fill="none" stroke="#000000" stroke-width="2.5" stroke-dasharray="10 6" />
-  <polygon points="174,40 118,112 156,112 142,162 202,92 164,92" fill="#000000" />
-  <rect x="24" y="156" width="272" height="64" rx="8" fill="#000000" />
-  <rect x="30" y="162" width="260" height="52" rx="5" fill="none" stroke="#ffffff" stroke-width="2.5" />
-  <text x="160" y="186" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="${fontSizeL1}" letter-spacing="1" fill="#ffffff">${esc(linea1)}</text>
-  <text x="160" y="206" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="12.5" letter-spacing="1.2" fill="#ffffff">${esc(linea2)}</text>
-  <text x="160" y="256" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="23" letter-spacing="1" fill="#000000">${esc(telRaw)}</text>
-  <text x="160" y="278" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="11.5" fill="#000000">ILUMINACION • CABLES • TABLEROS</text>
-</svg>`;
-
-  cachedLogoTirillaPng = await rasterizarSvgTextoAPngBase64(svgDinamico, 440);
-  cachedLogoTirillaKey = key;
+  if (cachedLogoTirillaPng) return cachedLogoTirillaPng;
+  cachedLogoTirillaPng = await cargarPngPublicoDataUrl('/logo-tirilla-andes.png');
   return cachedLogoTirillaPng || obtenerLogoBase64();
 }
 
@@ -135,7 +88,7 @@ function dibujarEncabezadoPdfCarta(
   logoDataUrl: string | null,
   opciones: OpcionesEncabezadoPdf
 ): number {
-  const textStartX = logoDataUrl ? 48 : 14;
+  const textStartX = logoDataUrl ? 50 : 14;
   const maxTextWidth = 132 - textStartX; // Hasta x=132 (deja margen limpio antes de la tarjeta en x=136)
 
   doc.setFont('helvetica', 'bold');
@@ -169,7 +122,7 @@ function dibujarEncabezadoPdfCarta(
     lineasUbicacion.length * 3.8 +
     lineasContacto.length * 3.8;
 
-  const headerHeight = Math.max(41, Math.ceil(altoBloqueTexto + 9));
+  const headerHeight = Math.max(43, Math.ceil(altoBloqueTexto + 9));
 
   // Fondo principal del encabezado + franja inferior de acento
   doc.setFillColor(...opciones.bgRgb);
@@ -177,12 +130,15 @@ function dibujarEncabezadoPdfCarta(
   doc.setFillColor(...opciones.accentRgb);
   doc.rect(0, headerHeight, 210, 1.3, 'F');
 
-  // Logo centrado verticalmente a la izquierda
+  // Logo centrado verticalmente a la izquierda sobre marco oscuro integrado
   if (logoDataUrl) {
-    const logoBoxY = (headerHeight - 30) / 2;
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(14, logoBoxY, 30, 30, 3, 3, 'F');
-    doc.addImage(logoDataUrl, 'PNG', 15.5, logoBoxY + 1.5, 27, 27);
+    const logoBoxSize = 33;
+    const logoBoxY = (headerHeight - logoBoxSize) / 2;
+    doc.setFillColor(25, 30, 38);
+    doc.setDrawColor(...opciones.cardBorderRgb);
+    doc.setLineWidth(0.4);
+    doc.roundedRect(14, logoBoxY, logoBoxSize, logoBoxSize, 2.5, 2.5, 'FD');
+    doc.addImage(logoDataUrl, 'PNG', 14.7, logoBoxY + 0.7, logoBoxSize - 1.4, logoBoxSize - 1.4);
   }
 
   // Renderizado secuencial sin superposición (cursor curY)
@@ -544,7 +500,7 @@ export async function imprimirTirillaPosDirecto(
     .ticket { width: 68mm; margin: 0 auto; padding: 2.5mm 1mm 8mm 1mm; }
     .center { text-align: center; }
     .bold { font-weight: 700; }
-    .logo { display: block; width: 42mm; height: 42mm; object-fit: contain; margin: 0 auto 2.5mm auto; }
+    .logo { display: block; width: 46mm; height: 46mm; object-fit: contain; margin: 0 auto 2mm auto; }
     .company { font-size: 12px; font-weight: 800; text-transform: uppercase; margin-bottom: 1mm; }
     .small { font-size: 9.5px; }
     .doc-title { font-size: 11px; font-weight: 800; margin: 2.5mm 0 1.5mm 0; text-transform: uppercase; }
@@ -989,7 +945,7 @@ export async function imprimirNotaCreditoPosDirecto(
     .ticket { width: 68mm; margin: 0 auto; padding: 2.5mm 1mm 8mm 1mm; }
     .center { text-align: center; }
     .bold { font-weight: 700; }
-    .logo { display: block; width: 42mm; height: 42mm; object-fit: contain; margin: 0 auto 2.5mm auto; }
+    .logo { display: block; width: 46mm; height: 46mm; object-fit: contain; margin: 0 auto 2mm auto; }
     .company { font-size: 12px; font-weight: 800; text-transform: uppercase; margin-bottom: 1mm; }
     .small { font-size: 9.5px; }
     .doc-title {

@@ -330,9 +330,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-4 gap-3">
               <div className="flex items-center gap-3.5">
                 <img
-                  src="/logo-electro.svg"
+                  src="/logo-andes.png"
                   alt={config.nombreComercial}
-                  className="w-14 h-14 rounded-xl object-contain border border-sky-200 p-1 bg-white shrink-0"
+                  className="w-16 h-16 rounded-xl object-cover border border-sky-300 bg-[#191e26] shadow-xs shrink-0"
                 />
                 <div>
                   <h4 className="font-black text-base text-sky-950 uppercase">
