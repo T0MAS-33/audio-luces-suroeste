@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, User, Eye, EyeOff, AlertTriangle, Zap, ShieldCheck } from 'lucide-react';
+import { Lock, User, Eye, EyeOff, AlertTriangle, Zap } from 'lucide-react';
 import { Usuario } from '../types';
 
 export const DEMO_TOKEN_KEY = 'electro_demo_token';
@@ -151,40 +151,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               <span>{cargando ? 'Validando acceso...' : 'Entrar al Punto de Venta'}</span>
             </button>
           </form>
-
-          {/* Accesos rápidos de demostración comercial */}
-          <div className="pt-4 border-t border-slate-200 space-y-2">
-            <p className="text-xs font-bold text-slate-500 text-center flex items-center justify-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-sky-600" />
-              Acceso rápido para demostración en vivo
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={cargando}
-                onClick={() => {
-                  setUsername('admin');
-                  setPassword('Electro2026*');
-                  iniciarSesionConDatos('admin', 'Electro2026*');
-                }}
-                className="py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold transition cursor-pointer"
-              >
-                Entrar como Admin
-              </button>
-              <button
-                type="button"
-                disabled={cargando}
-                onClick={() => {
-                  setUsername('cajero');
-                  setPassword('Cajero2026*');
-                  iniciarSesionConDatos('cajero', 'Cajero2026*');
-                }}
-                className="py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition cursor-pointer"
-              >
-                Entrar como Cajero
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

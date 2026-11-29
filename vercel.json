@@ -14,7 +14,7 @@
       "destination": "/api"
     },
     {
-      "source": "/((?!api/|assets/|logo-electro\\.svg|logo-tirilla\\.svg|favicon\\.ico).*)",
+      "source": "/((?!api/|assets/|logo-andes\\.png|logo-tirilla-andes\\.png|logo-electro\\.svg|logo-tirilla\\.svg|favicon\\.ico).*)",
       "destination": "/index.html"
     }
   ]
