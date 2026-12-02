@@ -1,8 +1,8 @@
 {
-  "name": "electrovolt-pos-demo",
+  "name": "audio-luces-suroeste-pos",
   "version": "1.0.0",
   "private": true,
-  "description": "Sistema POS, Inventario, Cotizaciones, Caja y Notas Crédito para Almacén de Materiales Eléctricos e Iluminación",
+  "description": "Sistema POS, Inventario, Cotizaciones, Caja y Notas Crédito — Audio Luces Sur-Oeste",
   "type": "module",
   "scripts": {
     "dev": "tsx server/index.ts",

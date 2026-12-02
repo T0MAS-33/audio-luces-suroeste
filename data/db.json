@@ -6,26 +6,26 @@
       "tipoDocumento": "CONSUMIDOR_FINAL",
       "documento": "222222222222",
       "nombre": "CONSUMIDOR FINAL",
-      "telefono": "3005550199",
-      "email": "ventas@electrovolt-demo.co",
+      "telefono": "3000000000",
+      "email": "",
       "direccion": "Mostrador Principal",
-      "ciudad": "Medellín"
+      "ciudad": "Andes"
     }
   ],
   "ventas": [],
   "cotizaciones": [],
   "kardex": [],
   "config": {
-    "nombreComercial": "ELECTROVOLT  ELÉCTRICOS",
-    "razonSocial": "ELECTROVOLT SUMINISTROS ELÉCTRICOS S.A.S.",
+    "nombreComercial": "AUDIO LUCES SUR-OESTE",
+    "razonSocial": "AUDIO LUCES SUR-OESTE",
     "nit": "000000000",
     "digitoVerificacion": "0",
-    "regimen": "Comercio de Materiales Eléctricos e Iluminación",
+    "regimen": "Audio, Luces, Accesorios y Materiales Eléctricos",
     "direccion": "Cra 15 #22-14 Local 102",
     "ciudad": "Andes",
     "departamento": "Antioquia",
     "telefono": "300 0000 000",
-    "emailEmpresa": "ventas@electrovolt-demo.co",
+    "emailEmpresa": "",
     "prefijoVenta": "POS",
     "consecutivoVentaActual": 1001,
     "prefijoCotizacion": "COT",
@@ -34,19 +34,18 @@
     "consecutivoNotaCreditoActual": 1,
     "smtpEmail": "",
     "smtpPasswordApp": "",
-    "mensajePieFactura": "Gracias por comprar en ElectroVolt. Conserve su comprobante para cambios y garantías eléctricas."
+    "mensajePieFactura": "Gracias por comprar en Audio Luces Sur-Oeste. Conserve su comprobante para cambios y garantías."
   },
   "cajasDiarias": [],
   "usuarios": [
     {
       "id": "usr-admin",
       "username": "admin",
-      "nombre": "Administrador ElectroVolt",
+      "nombre": "Administrador Audio Luces",
       "rol": "ADMIN",
       "activo": true,
       "passwordHash": "28dbe160b07b882aef0de68d206526d7472f1623be47b10e049f75819c486845638e29374ecb25c3e2aeccc494c0397e595d36a53ee4ec72192403711a9d3c2f",
-      "salt": "1d77ff487ce4bd6c2224f898f815934b",
-      "ultimoAcceso": "2026-11-28T17:25:46.642Z"
+      "salt": "1d77ff487ce4bd6c2224f898f815934b"
     },
     {
       "id": "usr-cajero",
@@ -55,8 +54,7 @@
       "rol": "CAJERO",
       "activo": true,
       "passwordHash": "0810faff472a7fb509bf81a34e63028a1642ce1bc3416eb22c66d4d5359b8e459b1bbde123d65cc83d3b0af678f282b23244727c70297c1b1da953b5c001ccfa",
-      "salt": "035ed299053404cb21208b774e45c900",
-      "ultimoAcceso": "2026-11-26T01:56:17.907Z"
+      "salt": "035ed299053404cb21208b774e45c900"
     }
   ],
   "notasCredito": []

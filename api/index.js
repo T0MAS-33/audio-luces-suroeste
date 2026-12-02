@@ -1,15 +1,15 @@
-// server/index.ts
+// demo-electricos/server/index.ts
 import express from "express";
 import path2 from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 import nodemailer from "nodemailer";
 
-// server/db.ts
+// demo-electricos/server/db.ts
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-// server/security.ts
+// demo-electricos/server/security.ts
 import crypto from "crypto";
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -226,7 +226,7 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// server/db.ts
+// demo-electricos/server/db.ts
 var __dirname = path.dirname(fileURLToPath(import.meta.url));
 var PROJECT_ROOT = path.resolve(__dirname, "..");
 var DATA_DIR = path.join(PROJECT_ROOT, "data");
@@ -248,16 +248,16 @@ function ensureLocalDirs() {
 }
 ensureLocalDirs();
 var DEFAULT_CONFIG = {
-  nombreComercial: "ELECTROVOLT MATERIALES EL\xC9CTRICOS",
-  razonSocial: "ELECTROVOLT SUMINISTROS EL\xC9CTRICOS S.A.S.",
-  nit: "901482310",
-  digitoVerificacion: "4",
-  regimen: "Comercio de Materiales El\xE9ctricos e Iluminaci\xF3n",
+  nombreComercial: "AUDIO LUCES SUR-OESTE",
+  razonSocial: "AUDIO LUCES SUR-OESTE",
+  nit: "000000000",
+  digitoVerificacion: "0",
+  regimen: "Audio, Luces, Accesorios y Materiales El\xE9ctricos",
   direccion: "Cra 15 #22-14 Local 102",
-  ciudad: "Medell\xEDn",
+  ciudad: "Andes",
   departamento: "Antioquia",
-  telefono: "300 555 0199",
-  emailEmpresa: "ventas@electrovolt-demo.co",
+  telefono: "300 0000 000",
+  emailEmpresa: "",
   prefijoVenta: "POS",
   consecutivoVentaActual: 1001,
   prefijoCotizacion: "COT",
@@ -266,7 +266,7 @@ var DEFAULT_CONFIG = {
   consecutivoNotaCreditoActual: 1,
   smtpEmail: "",
   smtpPasswordApp: "",
-  mensajePieFactura: "Gracias por comprar en ElectroVolt. Conserve su comprobante para cambios y garant\xEDas el\xE9ctricas."
+  mensajePieFactura: "Gracias por comprar en Audio Luces Sur-Oeste. Conserve su comprobante para cambios y garant\xEDas."
 };
 var FECHA_BASE = "2026-11-25T12:00:00.000Z";
 function buildCatalogoElectricoInicial() {
@@ -707,10 +707,10 @@ var CLIENTES_INICIALES = [
     tipoDocumento: "CONSUMIDOR_FINAL",
     documento: "222222222222",
     nombre: "CONSUMIDOR FINAL",
-    telefono: "3005550199",
-    email: "ventas@electrovolt-demo.co",
+    telefono: "3000000000",
+    email: "",
     direccion: "Mostrador Principal",
-    ciudad: "Medell\xEDn"
+    ciudad: "Andes"
   }
 ];
 function initDefaultUsuarios() {
@@ -720,7 +720,7 @@ function initDefaultUsuarios() {
     {
       id: "usr-admin",
       username: "admin",
-      nombre: "Administrador ElectroVolt",
+      nombre: "Administrador Audio Luces",
       rol: "ADMIN",
       activo: true,
       passwordHash: adminCreds.hash,
@@ -865,7 +865,7 @@ async function resetDemoDb(repopulateCatalog = false) {
   return clean;
 }
 
-// src/types.ts
+// demo-electricos/src/types.ts
 var MOTIVOS_NOTA_CREDITO = {
   "1": "Devoluci\xF3n de mercanc\xEDa por el cliente",
   "2": "Anulaci\xF3n total de comprobante de venta",
@@ -874,7 +874,7 @@ var MOTIVOS_NOTA_CREDITO = {
   "5": "Descuento comercial acordado"
 };
 
-// server/index.ts
+// demo-electricos/server/index.ts
 var __dirname2 = path2.dirname(fileURLToPath2(import.meta.url));
 var PROJECT_ROOT2 = path2.resolve(__dirname2, "..");
 function calcularDigitoVerificacionNit(nit) {
@@ -911,7 +911,7 @@ function createApp() {
   app2.get("/api/health", (_req, res) => {
     res.json({
       ok: true,
-      app: "electrovolt-pos-demo",
+      app: "audio-luces-suroeste-pos",
       storage: isSupabaseEnabled() ? "SUPABASE_DEMO_ISOLATED" : "LOCAL_DEMO",
       entorno: process.env.VERCEL ? "VERCEL" : "LOCAL"
     });
@@ -1701,7 +1701,7 @@ async function startServer() {
   app2.listen(PORT, "0.0.0.0", () => {
     console.log(`
 =============================================================`);
-    console.log(`\u26A1 ELECTROVOLT POS DEMO CORRIENDO EN: http://localhost:${PORT}`);
+    console.log(`\u26A1 AUDIO LUCES SUR-OESTE POS CORRIENDO EN: http://localhost:${PORT}`);
     console.log(`=============================================================
 `);
   });
@@ -1711,7 +1711,7 @@ if (isDirectRun && !process.env.VERCEL) {
   startServer();
 }
 
-// server/vercel-entry.ts
+// demo-electricos/server/vercel-entry.ts
 var app = createApp();
 var vercel_entry_default = app;
 export {

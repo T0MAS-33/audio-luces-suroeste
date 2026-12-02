@@ -75,7 +75,7 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      app: 'electrovolt-pos-demo',
+      app: 'audio-luces-suroeste-pos',
       storage: isSupabaseEnabled() ? 'SUPABASE_DEMO_ISOLATED' : 'LOCAL_DEMO',
       entorno: process.env.VERCEL ? 'VERCEL' : 'LOCAL',
     });
@@ -1088,7 +1088,7 @@ export async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`\n=============================================================`);
-    console.log(`⚡ ELECTROVOLT POS DEMO CORRIENDO EN: http://localhost:${PORT}`);
+    console.log(`⚡ AUDIO LUCES SUR-OESTE POS CORRIENDO EN: http://localhost:${PORT}`);
     console.log(`=============================================================\n`);
   });
 }

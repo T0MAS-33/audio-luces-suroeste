@@ -15,7 +15,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [errorMensaje, setErrorMensaje] = useState<string | null>(null);
-  const [nombreAlmacen, setNombreAlmacen] = useState('ElectroVolt Materiales Eléctricos');
+  const [nombreAlmacen, setNombreAlmacen] = useState('AUDIO LUCES SUR-OESTE');
 
   useEffect(() => {
     fetch('/api/public-brand')
@@ -84,7 +84,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             {nombreAlmacen}
           </h1>
           <p className="text-xs text-sky-300 font-semibold mt-1">
-            Punto de venta, metraje de cable, inventario y caja diaria
+            Punto de venta, inventario, cotizaciones y caja diaria
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin o cajero"
+                  placeholder="Ingresa tu usuario"
                   className="w-full pl-10 pr-4 py-2.5 text-sm font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-sky-600 bg-white"
                   required
                 />
