@@ -56,7 +56,12 @@ import {
 import { InvoiceModal } from './components/InvoiceModal';
 import { QuickProductModal } from './components/QuickProductModal';
 import { ClientModal } from './components/ClientModal';
-import { DEMO_TOKEN_KEY, DEMO_USER_KEY, LoginScreen } from './components/LoginScreen';
+import {
+  LoginScreen,
+  limpiarSesionActiva,
+  obtenerTokenSesion,
+  restaurarSesionSoloEnRecarga,
+} from './components/LoginScreen';
 import { ChangePasswordModal } from './components/ChangePasswordModal';
 
 type PestanaActiva = 'FACTURAR' | 'INVENTARIO' | 'HISTORIAL' | 'REPORTES' | 'CONFIG';
@@ -164,15 +169,9 @@ export default function App() {
     } catch {}
   }, [modoNoche]);
 
-  const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(() => {
-    try {
-      const saved = localStorage.getItem(DEMO_USER_KEY);
-      const token = localStorage.getItem(DEMO_TOKEN_KEY);
-      return saved && token ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(() =>
+    restaurarSesionSoloEnRecarga()
+  );
 
   const mostrarAviso = (texto: string) => {
     setAvisoSistema(texto);
@@ -181,7 +180,7 @@ export default function App() {
 
   const handleCerrarSesion = async () => {
     try {
-      const token = localStorage.getItem(DEMO_TOKEN_KEY);
+      const token = obtenerTokenSesion();
       if (token) {
         await fetch('/api/auth/logout', {
           method: 'POST',
@@ -191,27 +190,25 @@ export default function App() {
     } catch {
       // Ignorar error de red al cerrar sesión
     } finally {
-      localStorage.removeItem(DEMO_TOKEN_KEY);
-      localStorage.removeItem(DEMO_USER_KEY);
+      limpiarSesionActiva();
       setUsuarioActual(null);
     }
   };
 
   const authFetch = async (url: string, options: RequestInit = {}): Promise<Response> => {
-    const token = localStorage.getItem(DEMO_TOKEN_KEY);
+    const token = obtenerTokenSesion();
     const headers = new Headers(options.headers || {});
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const res = await fetch(url, { ...options, headers });
     if (res.status === 401) {
-      localStorage.removeItem(DEMO_TOKEN_KEY);
-      localStorage.removeItem(DEMO_USER_KEY);
+      limpiarSesionActiva();
       setUsuarioActual(null);
     }
     return res;
   };
 
   const cargarDatos = async () => {
-    if (!localStorage.getItem(DEMO_TOKEN_KEY)) {
+    if (!obtenerTokenSesion()) {
       setCargando(false);
       return;
     }

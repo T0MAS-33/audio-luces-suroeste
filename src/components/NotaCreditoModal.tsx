@@ -24,7 +24,7 @@ import {
   formatearPesos,
   imprimirNotaCreditoPosDirecto,
 } from '../utils/pdfAndShare';
-import { DEMO_TOKEN_KEY } from './LoginScreen';
+import { obtenerTokenSesion } from './LoginScreen';
 
 interface NotaCreditoModalProps {
   venta: Venta;
@@ -166,7 +166,7 @@ export const NotaCreditoModal: React.FC<NotaCreditoModalProps> = ({
         };
       });
 
-      const token = localStorage.getItem(DEMO_TOKEN_KEY);
+      const token = obtenerTokenSesion();
       const res = await fetch('/api/credit-notes', {
         method: 'POST',
         headers: {

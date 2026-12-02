@@ -19,7 +19,7 @@ import {
   imprimirTirillaPosDirecto,
 } from '../utils/pdfAndShare';
 import { NotaCreditoModal } from './NotaCreditoModal';
-import { DEMO_TOKEN_KEY } from './LoginScreen';
+import { obtenerTokenSesion } from './LoginScreen';
 
 interface InvoiceModalProps {
   venta: Venta;
@@ -106,7 +106,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
     setMensajeEstado('⏳ Generando archivo PDF oficial y preparando envío...');
     try {
       const pdfBase64 = await generarFacturaPdfCartaBase64(venta, config);
-      const token = localStorage.getItem(DEMO_TOKEN_KEY);
+      const token = obtenerTokenSesion();
       const res = await fetch(`/api/sales/${venta.id}/send-email`, {
         method: 'POST',
         headers: {

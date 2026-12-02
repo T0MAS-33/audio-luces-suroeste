@@ -5,6 +5,72 @@ import { Usuario } from '../types';
 export const DEMO_TOKEN_KEY = 'electro_demo_token';
 export const DEMO_USER_KEY = 'electro_demo_user';
 
+export function obtenerTokenSesion(): string | null {
+  try {
+    return sessionStorage.getItem(DEMO_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function limpiarSesionActiva(): void {
+  try {
+    sessionStorage.removeItem(DEMO_TOKEN_KEY);
+    sessionStorage.removeItem(DEMO_USER_KEY);
+  } catch {}
+  try {
+    localStorage.removeItem(DEMO_TOKEN_KEY);
+    localStorage.removeItem(DEMO_USER_KEY);
+  } catch {}
+}
+
+export function guardarSesionActiva(usuario: Usuario, token: string): void {
+  try {
+    localStorage.removeItem(DEMO_TOKEN_KEY);
+    localStorage.removeItem(DEMO_USER_KEY);
+  } catch {}
+  try {
+    sessionStorage.setItem(DEMO_TOKEN_KEY, token);
+    sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(usuario));
+  } catch {}
+}
+
+export function restaurarSesionSoloEnRecarga(): Usuario | null {
+  // Limpiar siempre cualquier sesión antigua que haya quedado en localStorage
+  try {
+    localStorage.removeItem(DEMO_TOKEN_KEY);
+    localStorage.removeItem(DEMO_USER_KEY);
+  } catch {}
+
+  try {
+    const token = sessionStorage.getItem(DEMO_TOKEN_KEY);
+    const saved = sessionStorage.getItem(DEMO_USER_KEY);
+    if (!token || !saved) return null;
+
+    // Si el navegador restauró una pestaña tras cerrarse por completo (navType !== 'reload'),
+    // destruimos la sesión y revocamos el token en el servidor para exigir credenciales de nuevo.
+    const navEntries =
+      typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function'
+        ? (performance.getEntriesByType('navigation') as PerformanceNavigationTiming[])
+        : [];
+    const navType = navEntries[0]?.type;
+
+    if (navType && navType !== 'reload') {
+      fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+      limpiarSesionActiva();
+      return null;
+    }
+
+    return JSON.parse(saved) as Usuario;
+  } catch {
+    limpiarSesionActiva();
+    return null;
+  }
+}
+
 interface LoginScreenProps {
   onLoginSuccess: (usuario: Usuario, token: string) => void;
 }
@@ -51,8 +117,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       if (!res.ok) {
         setErrorMensaje(data.error || 'Error al iniciar sesión.');
       } else {
-        localStorage.setItem(DEMO_TOKEN_KEY, data.token);
-        localStorage.setItem(DEMO_USER_KEY, JSON.stringify(data.usuario));
+        guardarSesionActiva(data.usuario, data.token);
         onLoginSuccess(data.usuario, data.token);
       }
     } catch {
